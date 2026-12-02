@@ -6,6 +6,8 @@ Draw editable, engraved hachures from a digital elevation model (DEM). Two tools
 
 ## Try it in QGIS
 
+Download the [QGIS installer ZIP](dist/hachure_relief-0.1.0.zip?raw=1). Leave it zipped.
+
 1. Open **Plugins → Manage and Install Plugins → Install from ZIP** and select `hachure_relief-0.1.0.zip`.
 2. Choose **Plugins → Hachure Relief → Load Little Caliente example**. QGIS adds a small USGS elevation raster displayed as hillshade.
 3. Choose **Plugins → Hachure Relief → Draw engraved hachures**, select **Little Caliente · USGS elevation** and click **Run**. Turn off the sample hillshade to see the strokes alone. Use the output selector to save the polygons to a GeoPackage.
