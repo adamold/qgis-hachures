@@ -1,19 +1,23 @@
 # Hachure Relief for QGIS
 
-Draw editable, engraved hachures from a digital elevation model (DEM). Two tools turn the Springs Map experiments around Little Caliente, California into a repeatable QGIS workflow. The sample below is a QGIS render of the bundled terrain.
+Draw engraved hachures and extract ridge and valley lines from a digital elevation model. Open an elevation file or download a model for the part of the map you want to draw.
 
-![Engraved strokes tracing the slopes and leaving open banks around Little Caliente Spring, California](docs/little-caliente.png)
+## Install and load elevation
 
-## Try it in QGIS
+1. Download the [QGIS installer ZIP](dist/hachure_relief-0.2.0.zip?raw=1). In **Plugins → Manage and Install Plugins → Install from ZIP**, select `hachure_relief-0.2.0.zip`.
+2. Under **Plugins → Hachure Relief**, choose **Open local DEM files…** to add one or more single-band rasters (including GeoTIFF and VRT). To get terrain online, choose **Download DEM for an area…**.
+3. For an online download, select a model below. The area defaults to your current map view when it contains layers. You can also draw a rectangle, enter coordinates, or use a layer's extent. Choose a GeoTIFF filename to keep the result after the QGIS session. Click **Run** to add the elevation layer to the map.
+4. Select an elevation layer in the Layers panel, then choose **Draw engraved hachures** or **Extract ridgelines and valleys**. Both tools preselect the active raster and let you switch DEMs.
 
-Download the [QGIS installer ZIP](dist/hachure_relief-0.1.0.zip?raw=1). Leave it zipped.
+| Online model | Coverage and use | Output cell size |
+| --- | --- | --- |
+| USGS 3DEP | Bare-earth elevations where the U.S. service has coverage. Native resolution varies by location. [USGS service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer) | 10 m |
+| Copernicus GLO-30 | Land in North America and other released areas. Includes vegetation and buildings. [Dataset](https://registry.opendata.aws/copernicus-dem/) | 30 m |
+| Copernicus GLO-90 | Global land coverage. A coarser surface model for a larger map extent. [Dataset](https://registry.opendata.aws/copernicus-dem/) | 90 m |
 
-1. Open **Plugins → Manage and Install Plugins → Install from ZIP** and select `hachure_relief-0.1.0.zip`.
-2. Choose **Plugins → Hachure Relief → Load Little Caliente example**. QGIS adds a small USGS elevation raster displayed as hillshade.
-3. Choose **Plugins → Hachure Relief → Draw engraved hachures**, select **Little Caliente · USGS elevation** and click **Run**. Turn off the sample hillshade to see the strokes alone. Use the output selector to save the polygons to a GeoPackage.
-4. Choose **Extract ridgelines and valleys** to inspect the red crests and blue drainage axes. Run it with the same DEM, extent and contributing area to reproduce the valley guides used by the drawing tool. Each tool can run independently.
+The downloader uses public data without an API key. It requests a USGS cutout or downloads the intersecting one-degree Copernicus tiles, clips them to the selected area and writes a standalone, metre-based GeoTIFF. Missing coverage remains NoData. Output metadata records the dataset and attribution. Reopen that file later to work offline.
 
-Both tools also appear under **Processing Toolbox → Hachure Relief → Terrain engraving**. The ZIP includes the sample. The Python environment that runs QGIS needs GDAL, NumPy and SciPy.
+All three algorithms are also available in **Processing Toolbox → Hachure Relief**. The QGIS Python environment needs GDAL, NumPy and SciPy.
 
 ## Adjust the drawing
 
@@ -31,15 +35,11 @@ Both tools also appear under **Processing Toolbox → Hachure Relief → Terrain
 
 The default 14 m contour interval and approximately 19 m shaded-side spacing are adapted from the Springs Map 1:25,000 web design. The output has real ground dimensions. For a different map scale, generate a layer with its own spacing, width and length, then set scale visibility in QGIS. The polygon attributes record centerline length, pen width, starting contour elevation, slope and exposure. Built-in QGIS layer opacity controls the strength of the ink over other map layers.
 
-## Bring your own North American terrain
+## Choosing an area
 
-Choose a single-band elevation GeoTIFF or a GDAL-readable elevation mosaic. The underlying band of a DEM styled as hillshade still contains heights. A saved hillshade or a shaded-relief tile service contains brightness, which cannot recover a unique terrain surface. A single-band grey image can resemble a DEM, so check the dataset description.
+The analysis uses the underlying elevation band, including when the DEM is styled as hillshade. A rendered hillshade stores brightness. When opening a local raster, check its elevation units and set the tools’ elevation conversion to 0.3048 for international feet.
 
-For a U.S. location, download a 3DEP DEM through [The National Map Downloader](https://apps.nationalmap.gov/downloader/). A cross-border starting point is the [Copernicus DEM data catalogue](https://registry.opendata.aws/copernicus-dem/). Copernicus measures the surface, including trees and buildings. Pick the dataset and resolution appropriate to your map.
-
-Choose **Processing extent → Draw on map canvas** for a regional DEM. Allow a buffer outside the final map frame because drainage accumulation depends on surrounding terrain. The plugin retains metre-based projected coordinates, or selects a local UTM or polar projection for other inputs. Set the elevation unit conversion to 0.3048 if heights are in international feet. The default assumes metres.
-
-Version 0.1 processes one area of up to four million analysis cells per run. The limit bounds memory during drainage and summit routing. At the 19.3 m sample resolution, a square of 2,000 cells on each side spans about 39 km. There is no automatic DEM download, continent-wide tiling or zoom-dependent rendering in this version.
+Allow a margin around the final map frame because drainage accumulation depends on surrounding terrain. The tools process up to four million cells per area. A square at that limit spans 20 km with a 10 m grid, 60 km with a 30 m grid or 180 km with a 90 m grid. The downloader selects a local metric projection for the area.
 
 ## How it draws
 
@@ -47,8 +47,8 @@ The ridge tool builds uphill catchments, joins summits at supported high passes 
 
 The drawing tool spaces starts along elevation contours and follows the downhill gradient, testing for open banks, shallow toes and sharp turns. It uses the valley network and local cross-valley curvature. The exported ridge lines serve as a visual check. The engraved pen has a rounded head and a shoulder 43% of the way down. A polygon stores each finished pen stroke, so the taper survives export.
 
-The ridge method builds on Finn Krogstad’s 1998 paper on uphill routing and saddle connections. [COFE proceedings, pp. 58–60](https://cofe.org/wp-content/uploads/2013/08/COFE_1998.pdf#page=60). The [example source note](hachure_relief/example/SOURCE.md) identifies the bundled USGS elevation grid.
+The ridge method builds on Finn Krogstad’s 1998 paper on uphill routing and saddle connections. [COFE proceedings, pp. 58–60](https://cofe.org/wp-content/uploads/2013/08/COFE_1998.pdf#page=60).
 
 ## Build the installer
 
-Run `python3 package.py` from this folder. The installer appears in `dist/`. QGIS Processing algorithm IDs are `hachurerelief:terrain_guides` and `hachurerelief:draw_hachures`.
+Run `python3 package.py` from this folder. The installer appears in `dist/`. QGIS Processing algorithm IDs are `hachurerelief:download_dem`, `hachurerelief:terrain_guides` and `hachurerelief:draw_hachures`.

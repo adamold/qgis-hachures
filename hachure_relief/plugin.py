@@ -1,11 +1,13 @@
 from pathlib import Path
 
 from qgis.core import (
-    QgsApplication, QgsHillshadeRenderer, QgsProcessingProvider, QgsProject,
+    QgsApplication, QgsProcessingProvider, QgsProject, QgsProviderRegistry,
+    QgsReferencedRectangle,
     QgsRasterLayer,
 )
 
 from .algorithms import Draw, Guides
+from .download import DownloadDEM
 
 
 class Provider(QgsProcessingProvider):
@@ -15,7 +17,11 @@ class Provider(QgsProcessingProvider):
     def name(self):
         return "Hachure Relief"
 
+    def supportedOutputRasterLayerExtensions(self):
+        return ["tif", "tiff"]
+
     def loadAlgorithms(self):
+        self.addAlgorithm(DownloadDEM())
         self.addAlgorithm(Guides())
         self.addAlgorithm(Draw())
 
@@ -36,30 +42,47 @@ class HachureRelief:
             from qgis.PyQt.QtGui import QAction
         except ImportError:
             from qgis.PyQt.QtWidgets import QAction
-        import processing
         self.initProcessing()
         for title, callback in (
-            ("Load Little Caliente example", self.example),
-            ("Extract ridgelines and valleys", lambda: processing.execAlgorithmDialog("hachurerelief:terrain_guides")),
-            ("Draw engraved hachures", lambda: processing.execAlgorithmDialog("hachurerelief:draw_hachures")),
+            ("Open local DEM files…", self.open_local),
+            ("Download DEM for an area…", self.download),
+            ("Extract ridgelines and valleys", lambda: self.terrain_dialog("terrain_guides")),
+            ("Draw engraved hachures", lambda: self.terrain_dialog("draw_hachures")),
         ):
             action = QAction(title, self.iface.mainWindow())
             action.triggered.connect(callback)
             self.iface.addPluginToMenu("Hachure Relief", action)
             self.actions.append(action)
 
-    def example(self):
-        path = Path(__file__).parent / "example" / "little_caliente.tif"
-        layer = QgsRasterLayer(str(path), "Little Caliente · USGS elevation", "gdal")
-        if not layer.isValid():
-            self.iface.messageBar().pushWarning("Hachure Relief", "Could not load the bundled DEM.")
-            return
-        renderer = QgsHillshadeRenderer(layer.dataProvider(), 1, 315, 45)
-        renderer.setOpacity(.24)
-        layer.setRenderer(renderer)
-        QgsProject.instance().addMapLayer(layer)
-        self.iface.setActiveLayer(layer)
-        self.iface.zoomToActiveLayer()
+    def open_local(self):
+        from qgis.PyQt.QtWidgets import QFileDialog
+        paths, _ = QFileDialog.getOpenFileNames(
+            self.iface.mainWindow(), "Open elevation rasters", "",
+            QgsProviderRegistry.instance().fileRasterFilters())
+        for path in paths:
+            layer = QgsRasterLayer(path, Path(path).stem, "gdal")
+            if not layer.isValid() or layer.bandCount() != 1:
+                self.iface.messageBar().pushWarning(
+                    "Hachure Relief", "{} is not a readable single-band DEM.".format(Path(path).name))
+                continue
+            QgsProject.instance().addMapLayer(layer)
+            self.iface.setActiveLayer(layer)
+            if len(paths) == 1:
+                self.iface.zoomToActiveLayer()
+
+    def download(self):
+        import processing
+        canvas = self.iface.mapCanvas()
+        params = {}
+        if canvas.layers() and not canvas.extent().isEmpty():
+            params["EXTENT"] = QgsReferencedRectangle(canvas.extent(), canvas.mapSettings().destinationCrs())
+        processing.execAlgorithmDialog("hachurerelief:download_dem", params)
+
+    def terrain_dialog(self, algorithm):
+        import processing
+        layer = self.iface.activeLayer()
+        params = {"DEM": layer} if isinstance(layer, QgsRasterLayer) and layer.bandCount() == 1 else {}
+        processing.execAlgorithmDialog("hachurerelief:" + algorithm, params)
 
     def unload(self):
         for action in self.actions:

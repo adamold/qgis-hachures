@@ -9,6 +9,17 @@ from qgis.core import (
 from scipy.ndimage import gaussian_filter
 
 
+MAX_CELLS = 4_000_000
+
+
+def local_metric_crs(lon, lat):
+    zone = max(1, min(60, math.floor((lon + 180) / 6) + 1))
+    code = (32600 if lat >= 0 else 32700) + zone
+    if lat >= 84 or lat < -80:
+        code = 32661 if lat >= 84 else 32761
+    return QgsCoordinateReferenceSystem("EPSG:{}".format(code))
+
+
 def check_cancel(feedback):
     if feedback.isCanceled():
         raise QgsProcessingException("Processing canceled.")
@@ -37,11 +48,7 @@ def read_grid(layer, extent, z_factor, context, feedback):
         geographic = QgsCoordinateReferenceSystem("EPSG:4326")
         point = QgsCoordinateTransform(crs, geographic, context.transformContext()).transform(region.center())
         lat, lon = point.y(), point.x()
-        zone = max(1, min(60, math.floor((lon + 180) / 6) + 1))
-        code = (32600 if lat >= 0 else 32700) + zone
-        if lat >= 84 or lat < -80:
-            code = 32661 if lat >= 84 else 32761
-        target = QgsCoordinateReferenceSystem("EPSG:{}".format(code))
+        target = local_metric_crs(lon, lat)
         feedback.pushInfo("Using local metric projection {}.".format(target.authid()))
 
     transform = QgsCoordinateTransform(crs, target, context.transformContext())
@@ -62,7 +69,7 @@ def read_grid(layer, extent, z_factor, context, feedback):
     rows = max(1, round(bounds.height() / pixel))
     if min(cols, rows) < 5:
         raise QgsProcessingException("Select an area at least five DEM cells wide and high.")
-    if cols * rows > 4_000_000:
+    if cols * rows > MAX_CELLS:
         raise QgsProcessingException(
             "This area exceeds 4 million analysis cells. Choose a smaller processing extent or resample the DEM to coarser resolution.")
     feedback.pushInfo("Reading {} × {} cells at {:.2f} m.".format(cols, rows, pixel))

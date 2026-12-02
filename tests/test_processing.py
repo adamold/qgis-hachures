@@ -4,16 +4,22 @@ from pathlib import Path
 
 import numpy as np
 import processing
-from osgeo import gdal
+from osgeo import gdal, osr
 from qgis.core import QgsRasterLayer
-
-import hachure_relief
 
 
 def verify():
-    sample = Path(hachure_relief.__file__).parent / "example" / "little_caliente.tif"
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
+        sample = root / "terrain.tif"
+        ds = gdal.GetDriverByName("GTiff").Create(str(sample), 120, 120, 1, gdal.GDT_Float32)
+        sr = osr.SpatialReference()
+        sr.ImportFromEPSG(32611)
+        ds.SetProjection(sr.ExportToWkt())
+        ds.SetGeoTransform((315000, 15, 0, 3830000, 0, -15))
+        rows, cols = np.indices((120, 120))
+        ds.GetRasterBand(1).WriteArray(850 + 65*np.sin(cols/10) + 35*np.cos(rows/12) - rows)
+        ds = None
         # A geographic tile exercises projection selection and extent conversion.
         ds = gdal.Warp(str(root / "geographic.tif"), str(sample), dstSRS="EPSG:4326")
         ds = None
@@ -44,3 +50,4 @@ def verify():
         guides = processing.run("hachurerelief:terrain_guides",
                                 {"DEM": flat_layer, "RIDGES": "memory:", "VALLEYS": "memory:"})
         assert all(layer.featureCount() == 0 for layer in guides.values())
+        del flat_layer, source, common
