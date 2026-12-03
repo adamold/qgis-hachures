@@ -1,5 +1,6 @@
-"""North-up pen preview on a small USGS elevation grid from Panum Crater."""
+"""North-up pen preview on locally packaged elevation samples."""
 import math
+import random
 from functools import lru_cache
 from pathlib import Path
 
@@ -9,27 +10,40 @@ from qgis.PyQt.QtWidgets import QWidget
 from qgis.core import QgsProcessingFeedback
 
 
-@lru_cache(maxsize=1)
-def preview_terrain():
+LOCATIONS = {
+    "little_caliente": "Little Caliente, CA",
+    "red_rock": "Red Rock Canyon, NV",
+    "hoover": "Hoover Dam, NV–AZ",
+    "gerlach": "Granite Point · Gerlach, NV",
+    "mowgood": "Mowgood Mountain · Thermal, CA",
+    "tres_hermanas": "Tres Hermanas Mountains, NM",
+    "bergoo": "Bergoo, WV",
+    "gibraltar": "Rock of Gibraltar",
+    "val_perlana": "Val Perlana · Lenno, Italy",
+}
+
+
+@lru_cache(maxsize=len(LOCATIONS))
+def preview_terrain(location):
     import numpy as np
     from osgeo import gdal
     from scipy.ndimage import gaussian_filter
 
-    dem = gdal.Open(str(Path(__file__).with_name("panum.tif")))
+    dem = gdal.Open(str(Path(__file__).with_name("preview_dems") / (location + ".tif")))
     if dem is None:
-        raise ValueError("Could not open the Panum Crater elevation grid.")
+        raise ValueError("Could not open the elevation grid for " + LOCATIONS[location] + ".")
     pixel = dem.GetGeoTransform()[1]
     surface = gaussian_filter(dem.ReadAsArray().astype(np.float32), .7)
     # Stroke geometry is local to the upper-left corner. North is positive Y.
     return surface, np.isfinite(surface), (0., pixel, 0., 0., 0., -pixel)
 
 
-def terrain_ink(settings, feedback):
+def terrain_ink(location, settings, feedback):
     import numpy as np
     from .pen import nib_outline
     from .strokes import strokes
 
-    surface, valid, grid = preview_terrain()
+    surface, valid, grid = preview_terrain(location)
     # Bound only the inset's sub-pixel density, keeping the full DEM settings intact.
     settings = dict(settings, INTERVAL=max(4., settings["INTERVAL"]), SPACING=max(10., settings["SPACING"]))
     ink = QPainterPath()
@@ -38,7 +52,7 @@ def terrain_ink(settings, feedback):
         outline = nib_outline(path, width, settings["SHAPE"], settings["TIP"])
         ink.addPolygon(QPolygonF([QPointF(float(x), -float(y)) for x, y in outline]))
 
-    # A light relief wash keeps the crater's form visible even with sparse ink.
+    # A light relief wash keeps the terrain visible even with sparse ink.
     south, east = np.gradient(surface, grid[1])
     azimuth = math.radians(settings["LIGHT"])
     incidence = (1 + south*math.cos(azimuth) - east*math.sin(azimuth)) / np.sqrt(1 + south**2 + east**2)
@@ -55,15 +69,16 @@ class PreviewResult(QObject):
 
 
 class PreviewJob(QRunnable):
-    def __init__(self, settings):
+    def __init__(self, location, settings):
         super().__init__()
+        self.location = location
         self.settings = settings
         self.feedback = QgsProcessingFeedback(False)
         self.result = PreviewResult()
 
     def run(self):
         try:
-            drawing = terrain_ink(self.settings, self.feedback)
+            drawing = terrain_ink(self.location, self.settings, self.feedback)
             error = ""
         except Exception as exc:
             drawing, error = None, str(exc)
@@ -87,9 +102,20 @@ class PenSample(QWidget):
         self.timer.setInterval(60)
         self.timer.timeout.connect(self.render_settings)
         self.setMinimumHeight(184)
-        self.setAccessibleName("North-up hachure preview of Panum Crater")
-        self.setToolTip("Panum Crater, California. North-up USGS elevation sampled every 20 metres. "
-                        "Changes to the pen redraw this fixed location.")
+        self.location = None
+        self.next_location()
+
+    def next_location(self):
+        self.stop()
+        self.location = random.choice([key for key in LOCATIONS if key != self.location])
+        label = LOCATIONS[self.location]
+        self.setAccessibleName("North-up hachure preview of " + label)
+        self.setToolTip(label + " · Grid north up. The scale bar shows ground distance.")
+        self.drawing = self.displayed = None
+        self.error = ""
+        if self.settings:
+            self.timer.start()
+        self.update()
 
     def sizeHint(self):
         return QSize(390, 208)
@@ -114,7 +140,7 @@ class PenSample(QWidget):
             self.update()
 
     def render_settings(self):
-        self.job = PreviewJob(self.settings)
+        self.job = PreviewJob(self.location, self.settings)
         self.job.result.ready.connect(self.finished)
         QThreadPool.globalInstance().start(self.job)
 
@@ -134,35 +160,46 @@ class PenSample(QWidget):
         painter.fillRect(self.rect(), QColor("#f6f1e6"))
         ink_color = QColor("#28231d")
         painter.setPen(ink_color)
-        metrics = painter.fontMetrics()
-        line = metrics.height()
-        painter.drawText(9, line+3, "Panum Crater")
-        painter.drawText(9, 2*line+4, "Mono Lake, CA")
         if self.drawing is None:
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.error or "Drawing preview…")
             return
         shade, ink, width_m, height_m = self.drawing
-        # Reserve the left margin for location, orientation and ground scale.
-        margin = max(metrics.horizontalAdvance("Mono Lake, CA"), metrics.horizontalAdvance("Panum Crater")) + 20
-        # Leave sampling context beyond the frame so the rim and its channels
-        # remain continuous at the visible edges.
-        frame = QRectF(0., 140., width_m, height_m-160.)
-        scale = min(max(1, self.width()-margin-6)/frame.width(), max(1, self.height()-10)/frame.height())
-        left = margin + (self.width()-margin-width_m*scale)/2
-        top = (self.height()-frame.height()*scale)/2 - frame.top()*scale
+        # Fill the widget uniformly and keep two grid cells outside the frame.
+        margin = 2 * width_m / shade.width()
+        scale = max(self.width() / (width_m - 2*margin), self.height() / (height_m - 2*margin))
         painter.save()
-        painter.translate(left, top)
+        painter.translate((self.width()-width_m*scale)/2, (self.height()-height_m*scale)/2)
         painter.scale(scale, scale)
-        painter.setClipRect(frame)
         if self.show_hillshade:
             painter.drawImage(QRectF(0, 0, width_m, height_m), shade)
         painter.fillPath(ink, ink_color)
         painter.restore()
-        painter.drawText(9, self.height()-2*line-14, "↑ N")
-        bar = 200 * scale
-        y = self.height()-9
-        painter.drawText(9, y-6, "200 m")
-        painter.setPen(QPen(ink_color, 1.2))
-        painter.drawLine(QPointF(9, y), QPointF(9+bar, y))
-        for x in (9, 9+bar):
-            painter.drawLine(QPointF(x, y-3), QPointF(x, y+1))
+
+        font = painter.font()
+        font.setPixelSize(max(9, round(painter.fontMetrics().height() * .64)))
+        painter.setFont(font)
+        metrics = painter.fontMetrics()
+        paper = QColor(246, 241, 230, 220)
+        label = metrics.elidedText(LOCATIONS[self.location] + "  ↑ N", Qt.TextElideMode.ElideRight,
+                                   max(1, self.width()-18))
+        label_box = QRectF(5, 5, metrics.horizontalAdvance(label)+8, metrics.height()+2)
+        painter.fillRect(label_box, paper)
+        painter.drawText(label_box, Qt.AlignmentFlag.AlignCenter, label)
+
+        # Choose the longest round distance that fits a compact on-map bar.
+        target_m = 38 / scale
+        unit = 10 ** math.floor(math.log10(target_m))
+        distance = max(step * unit for step in (1, 2, 5) if step * unit <= target_m)
+        bar = distance * scale
+        caption = f"{distance:g} m"
+        width = max(bar, metrics.horizontalAdvance(caption))
+        right, base = self.width()-9, self.height()-9
+        box = QRectF(right-width-4, base-metrics.height()-5, width+8, metrics.height()+9)
+        painter.fillRect(box, paper)
+        painter.drawText(QRectF(right-width, box.top(), width, metrics.height()),
+                         Qt.AlignmentFlag.AlignCenter, caption)
+        painter.setPen(QPen(ink_color, 1))
+        left = right - (width+bar)/2
+        painter.drawLine(QPointF(left, base), QPointF(left+bar, base))
+        for x in (left, left+bar):
+            painter.drawLine(QPointF(x, base-3), QPointF(x, base))

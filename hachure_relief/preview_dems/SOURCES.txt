@@ -1,0 +1,33 @@
+Hachure Relief preview terrain
+
+Each north-up grid contains 84 × 50 ground elevations in a local WGS 84 UTM
+projection. Elevations are rounded to the nearest metre. GeoTIFF metadata
+records the grid origin, pixel size and coordinate system. The centres below
+are the requested WGS 84 positions, before snapping to the pixel grid.
+
+File               Location                            Latitude     Longitude
+little_caliente    Little Caliente, California         34.54050    -119.61960
+red_rock           Calico Hills, Red Rock Canyon, NV   36.15830    -115.43880
+hoover             Hoover Dam, Nevada–Arizona          36.01560    -114.73760
+gerlach            Granite Point, Gerlach, Nevada      40.66546    -119.38185
+mowgood            Mowgood Mountain, Thermal, CA       33.38384    -116.07761
+tres_hermanas      South Peak, Tres Hermanas, NM       31.90538    -107.70391
+bergoo             Elk River at Bergoo, West Virginia  38.48639     -80.30056
+gibraltar          Rock of Gibraltar                   36.13700      -5.34460
+val_perlana        Val Perlana, above Lenno, Italy     45.99293       9.16482
+
+United States
+USGS 3D Elevation Program (3DEP), bilinearly sampled on a 20 m grid.
+https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+
+Gibraltar and Italy
+Copernicus DEM GLO-30, bilinearly resampled on a 30 m grid.
+produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+https://registry.opendata.aws/copernicus-dem/
+https://doi.org/10.5270/ESA-c5d3d65
+
+Location references
+Red Rock Canyon: https://www.blm.gov/sites/blm.gov/files/documents/Nevada-Red-Rock-Map-Calico-Tanks.pdf
+Granite Point: https://www.geonames.org/5704393/
+Mowgood Mountain: map author’s pin, 33°23′01.83″N, 116°04′39.38″W.
+Val Perlana: https://mylakecomo.co/en/attractions/abbey-of-san-benedetto-in-val-perlana/

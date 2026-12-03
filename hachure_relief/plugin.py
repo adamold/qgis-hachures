@@ -81,6 +81,7 @@ class HachureRelief:
         if self.window is None:
             self.window = DrawingWindow(self)
         elif not self.window.isVisible() and self.window.task is None:
+            self.window.sample.next_location()
             active = self.iface.activeLayer()
             if usable(active):
                 self.window.source.setCurrentIndex(self.window.source.findData(active.id()))

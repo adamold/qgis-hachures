@@ -27,6 +27,7 @@ def terrain(path, bounds, width, height, epsg):
 
 
 def verify(plugin, screenshot=None):
+    from hachure_relief.pen_sample import LOCATIONS, preview_terrain
     project = QgsProject.instance()
     canvas = QgsMapCanvas(plugin.iface.mainWindow())
     canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:32611"))
@@ -62,8 +63,10 @@ def verify(plugin, screenshot=None):
                       QgsRasterLayer(str(legacy_path), "Renamed example", "gdal")]
         project.addMapLayers(old_layers)
         plugin.iface.activeLayer.return_value = old_layers[0]
+        previous = window.sample.location
         window.close()
         plugin.draw_action.trigger()
+        assert window.sample.location in LOCATIONS and window.sample.location != previous
         assert all(project.mapLayer(layer.id()) and window.source.findData(layer.id()) == -1 for layer in old_layers)
         assert window.source.count() == 3 and window.source.currentData() == 0
         with patch("qgis.PyQt.QtWidgets.QFileDialog.getOpenFileNames", return_value=([str(legacy_path)], "")):
@@ -89,6 +92,18 @@ def verify(plugin, screenshot=None):
             assert window.sample.displayed == window.sample.settings and not window.sample.error, window.sample.error
             return window.sample.grab().toImage()
 
+        # Exercise every embedded raster and the same button used to pick a new site.
+        for location in LOCATIONS:
+            with patch("hachure_relief.pen_sample.random.choice", return_value=location):
+                window.shuffle.click()
+            preview()
+            surface, valid, grid = preview_terrain(location)
+            assert valid.all() and surface.max() - surface.min() > 20
+            assert grid[1] in (20, 30) and window.sample.drawing[1].elementCount() > 0
+            assert window.source.currentData() == dem.id() and window.task is None
+            assert LOCATIONS[location] in window.sample.accessibleName()
+        with patch("hachure_relief.pen_sample.random.choice", return_value="little_caliente"):
+            window.shuffle.click()
         original = preview()
         if screenshot:
             window.grab().save(str(screenshot))
@@ -114,6 +129,7 @@ def verify(plugin, screenshot=None):
         for name in styles[1:]:
             window.preset.setCurrentText(name)
             rendered = preview()
+            assert window.sample.location == "little_caliente"
             assert all(image != rendered for image in images), name
             images.append(rendered)
             assert window.task is None and window.source.currentData() == dem.id()
