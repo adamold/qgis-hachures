@@ -59,13 +59,13 @@ The preview uses small, offline elevation grids. The preview uses the map’s st
 | Extra length on gentle slopes | The default extends the foot below 22° of slope. Zero turns the extension off. |
 | Open-bank clearance | Ground metres of clearance around the extracted valley axes, measured to the stroke centerline on the raster grid. Local hollows also clip strokes in small tributaries. Zero turns both checks off. |
 | Light direction and minimum slope | Rotate the illumination clockwise from grid north. Raise the minimum slope to leave gentler terrain blank. |
-| Minimum contributing area | Controls the density of headwaters and spur starts. The Caliente setting is 1.1 hectares. A lower value picks up smaller terrain features. |
+| Minimum contributing area | Controls the density of headwaters and spur starts. The default is 1.1 hectares. A lower value picks up smaller terrain features. |
 
 The default 14 m contour interval and approximately 19 m shaded-side spacing are adapted from the Springs Map 1:25,000 web design. The output has real ground dimensions. For a different map scale, generate a layer with its own spacing, width and length, then set scale visibility in QGIS. The polygon attributes record centerline length, pen width, starting contour elevation, slope and exposure. Built-in QGIS layer opacity controls the strength of the ink over other map layers.
 
 ## Choosing an area
 
-For **Download USGS 3DEP**, zoom to your site and select **Current map view**, or use **Choose an area…** to draw a rectangle. The plugin downloads a 10 m GeoTIFF covering that area. The next time you use that raster, **Entire loaded DEM** covers the footprint of that GeoTIFF, even if you have zoomed in. **Current map view** draws only the part of the raster visible on the map. The old Little Caliente example is excluded from the elevation source list. **Little Caliente** in the Preset menu refers to the engraved pen style.
+For **Download USGS 3DEP**, zoom to your site and select **Current map view**, or use **Choose an area…** to draw a rectangle. The plugin downloads a 10 m GeoTIFF covering that area. The next time you use that raster, **Entire loaded DEM** covers the footprint of that GeoTIFF, even if you have zoomed in. **Current map view** draws only the part of the raster visible on the map.
 
 The analysis uses the underlying elevation band, including when the DEM is styled as hillshade. A rendered hillshade stores brightness. When opening a local raster, check its elevation units and set the tools’ elevation conversion to 0.3048 for international feet.
 
@@ -73,7 +73,7 @@ Allow a margin around the final map frame because drainage accumulation depends 
 
 ## How it draws
 
-The ridge tool builds uphill catchments, joins summits at supported high passes and tests for relief on both flanks of a spur. The valley tool fills depressions on a routing copy, follows the steepest of eight neighboring cells and continues qualifying headwaters through confluences. Both tools use the original Caliente extraction routines with a smoothed elevation surface. The 85 m cross-profile, 5 m flank relief and 90 m pruning distance were calibrated around Little Caliente. These are cartographic guides. A valley reach can mark a dry drainage.
+The ridge tool builds uphill catchments, joins summits at supported high passes and tests for relief on both flanks of a spur. The valley tool fills depressions on a routing copy, follows the steepest of eight neighboring cells and continues qualifying headwaters through confluences. Both tools work from a smoothed elevation surface. The 85 m cross-profile, 5 m flank relief and 90 m pruning distance were calibrated around Little Caliente. These are cartographic guides. A valley reach can mark a dry drainage.
 
 The drawing tool spaces starts along elevation contours and follows the downhill gradient, testing for open banks, shallow toes and sharp turns. It uses the valley network and local cross-valley curvature. The exported ridge lines serve as a visual check. The engraved pen has a rounded head and a shoulder 43% of the way down. A polygon stores each finished pen stroke, so the taper survives export.
 
