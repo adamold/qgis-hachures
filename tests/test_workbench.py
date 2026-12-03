@@ -71,6 +71,42 @@ def verify(plugin, screenshot=None):
         original = preview()
         if screenshot:
             window.grab().save(str(screenshot))
+        assert window.preset.currentText() == "Little Caliente"
+        base = window.pen_values()
+        styles = [window.preset.itemText(i) for i in range(window.preset.count()-1)]
+        assert styles == ["Little Caliente", "Fine engraving", "Light basemap", "Bold woodcut", "Regional atlas"]
+        images = [original]
+        for name in styles[1:]:
+            window.preset.setCurrentText(name)
+            rendered = preview()
+            assert all(image != rendered for image in images), name
+            images.append(rendered)
+            assert window.task is None and window.source.currentData() == dem.id()
+            assert window.numbers["TIP"].isEnabled() == (window.shape.currentIndex() != 2)
+            # Draw through the same button that follows a manual pen edit.
+            window.draw.click()
+            for key in ("WIDTH", "LENGTH", "SPACING", "INTERVAL", "SHAPE", "TIP", "GENTLE"):
+                assert window.params[key] == window.sample.settings[key], (name, key)
+            finish(window)
+            result = project.mapLayersByName("Hachures · Elevation")
+            assert len(result) == 1 and result[0].featureCount() > 0, name
+            project.removeMapLayer(result[0])
+
+        window.numbers["Z_FACTOR"].setValue(.3048)
+        window.numbers["LIGHT"].setValue(90)
+        window.numbers["BANK"].setValue(7)
+        window.preset.setCurrentText("Little Caliente")
+        assert window.pen_values() == base
+        assert window.numbers["Z_FACTOR"].value() == .3048 and window.numbers["LIGHT"].value() == 90
+        assert window.numbers["BANK"].value() == 7 and window.area.currentIndex() == 0
+        window.numbers["WIDTH"].setValue(4.5)
+        assert window.preset.currentText() == "Custom"
+        window.numbers["WIDTH"].setValue(base["WIDTH"])
+        assert window.preset.currentText() == "Little Caliente"
+        window.numbers["Z_FACTOR"].setValue(1)
+        window.numbers["LIGHT"].setValue(315)
+        window.numbers["BANK"].setValue(12)
+        assert preview() == original
         # Check every style control separately, without running a terrain task.
         for key, value in (("WIDTH", 6), ("LENGTH", 85), ("SPACING", 32), ("TIP", 65),
                            ("LIGHT", 135), ("INTERVAL", 21), ("GENTLE", 0), ("SLOPE", 40), ("BANK", 0), ("AREA", .05)):

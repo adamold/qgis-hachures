@@ -4,10 +4,10 @@ Draw engraved hachures and extract ridge and valley lines from a digital elevati
 
 ## Install and draw
 
-1. Download [hachure_relief-0.3.2.zip](dist/hachure_relief-0.3.2.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+1. Download [hachure_relief-0.4.0.zip](dist/hachure_relief-0.4.0.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
 3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Area** can follow the current map view, cover a whole local layer, or use a rectangle you choose.
-4. Adjust **Shape**, **Thickness**, **Length** and **Spacing**. The mountain preview updates as you change the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
+4. Choose a **Preset** and watch it redraw Panum Crater. Adjust **Shape**, **Thickness**, **Length** or **Spacing** to fine-tune the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
 
 ![Drawing window with an elevation source, an area selector, a north-up hachure map of Panum Crater and the four main pen controls.](docs/drawing-window.png)
 
@@ -26,6 +26,20 @@ To draw guides, select a DEM in the Layers panel and choose **Plugins → Hachur
 The downloader uses public data without an API key. It requests a USGS cutout or downloads the intersecting one-degree Copernicus tiles, clips them to the selected area and writes a standalone, metre-based GeoTIFF. Missing coverage remains NoData. Output metadata records the dataset and attribution. Reopen that file later to work offline.
 
 All three algorithms are also available in **Processing Toolbox → Hachure Relief**. The QGIS Python environment needs GDAL, NumPy and SciPy.
+
+## Pen presets
+
+| Preset | Appearance | Thickness | Base length | Spacing | Row interval |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Little Caliente | The Springs Map engraved pen, with long strokes on gentle ground | 3 m | 65 m | 19.2 m | 14 m |
+| Fine engraving | Closely spaced rows of fine, pointed strokes for detailed terrain | 1.8 m | 40 m | 12 m | 9 m |
+| Light basemap | Short, widely spaced tapers leave room for springs, roads and names | 2.2 m | 42 m | 34 m | 22 m |
+| Bold woodcut | Thick, blunt-ended strokes with a uniform nib | 6.5 m | 72 m | 21 m | 16 m |
+| Regional atlas | Larger engraved marks and broader spacing for a zoomed-out map | 6 m | 125 m | 42 m | 24 m |
+
+The preset also sets the tip width and gentle-slope extension. Your DEM, map extent, elevation units, illumination and terrain thresholds carry across styles. Editing a pen value shows **Custom**. Select a named preset to restore its values. Click **Draw hachures** to apply the current settings to your DEM.
+
+![Five pen presets compared on the same terrain at Panum Crater.](docs/pen-presets.png)
 
 ## Adjust the drawing
 

@@ -1,5 +1,5 @@
 """The interactive drawing window. All terrain work runs through Processing."""
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtCore import QSignalBlocker, Qt
 from qgis.PyQt.QtWidgets import (
     QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox,
     QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
@@ -21,6 +21,18 @@ DRAW = "hachurerelief:draw_hachures"
 DOWNLOAD = "hachurerelief:download_dem"
 
 
+# Each style starts from the registered drawing algorithm's defaults. Distances
+# are ground metres. GENTLE and TIP use the percentages shown in the dialog.
+PEN_FIELDS = ("WIDTH", "LENGTH", "SPACING", "INTERVAL", "TIP", "GENTLE")
+PEN_PRESETS = {
+    "Little Caliente": {},
+    "Fine engraving": dict(SHAPE=1, WIDTH=1.8, LENGTH=40, SPACING=12, INTERVAL=9, GENTLE=70),
+    "Light basemap": dict(SHAPE=1, WIDTH=2.2, LENGTH=42, SPACING=34, INTERVAL=22, GENTLE=35),
+    "Bold woodcut": dict(SHAPE=2, WIDTH=6.5, LENGTH=72, SPACING=21, INTERVAL=16, GENTLE=60),
+    "Regional atlas": dict(WIDTH=6, LENGTH=125, SPACING=42, INTERVAL=24),
+}
+
+
 def usable(layer):
     return (isinstance(layer, QgsRasterLayer) and layer.isValid()
             and layer.providerType() == "gdal" and layer.bandCount() == 1)
@@ -39,7 +51,7 @@ class DrawingWindow(QDialog):
         self.discard = False
         self.numbers = {}
         self.setWindowTitle("Hachure Relief")
-        self.resize(490, max(452, 27 * self.fontMetrics().height()) + 136)
+        self.resize(490, max(452, 27 * self.fontMetrics().height()) + 136 + 2*self.fontMetrics().height())
 
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -78,6 +90,14 @@ class DrawingWindow(QDialog):
 
         pen = QGroupBox("Pen")
         pen_layout = QVBoxLayout(pen)
+        preset_row = QFormLayout()
+        self.preset = QComboBox()
+        self.preset.addItems(list(PEN_PRESETS))
+        self.preset.addItem("Custom")
+        self.preset.model().item(self.preset.count()-1).setEnabled(False)
+        self.preset.setToolTip("Choose a pen style, then fine-tune its settings below.")
+        preset_row.addRow("&Preset", self.preset)
+        pen_layout.addLayout(preset_row)
         self.sample = PenSample(pen)
         pen_layout.addWidget(self.sample)
         shape_row = QFormLayout()
@@ -110,6 +130,9 @@ class DrawingWindow(QDialog):
         ):
             advanced.addRow(label, self.number(key, suffix))
         self.numbers["Z_FACTOR"].setToolTip("Use 1 for metres or 0.3048 for international feet.")
+        defaults = self.pen_values()
+        self.presets = {name: dict(defaults, **changes) for name, changes in PEN_PRESETS.items()}
+        self.preset.currentTextChanged.connect(self.apply_preset)
         for key in self.sample.controls:
             self.numbers[key].valueChanged.connect(self.update_sample)
         body.addWidget(self.more)
@@ -162,7 +185,26 @@ class DrawingWindow(QDialog):
         self.numbers[key] = field
         return field
 
+    def pen_values(self):
+        return dict(SHAPE=self.shape.currentIndex(), **{key: self.numbers[key].value() for key in PEN_FIELDS})
+
+    def apply_preset(self, name):
+        values = self.presets.get(name)
+        if values is None:
+            return
+        with QSignalBlocker(self.shape):
+            self.shape.setCurrentIndex(values["SHAPE"])
+        for key in PEN_FIELDS:
+            field = self.numbers[key]
+            with QSignalBlocker(field):
+                field.setValue(values[key])
+        self.update_sample()
+
     def update_sample(self, *_):
+        pen = self.pen_values()
+        name = next((name for name, values in self.presets.items() if pen == values), "Custom")
+        with QSignalBlocker(self.preset):
+            self.preset.setCurrentText(name)
         self.numbers["TIP"].setEnabled(self.shape.currentIndex() != 2)
         settings = {key: self.numbers[key].value() for key in self.sample.controls}
         settings["TIP"] /= 100
