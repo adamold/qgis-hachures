@@ -1,7 +1,7 @@
 """The interactive drawing window. All terrain work runs through Processing."""
 from qgis.PyQt.QtCore import QSignalBlocker, Qt
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox,
+    QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGridLayout, QGroupBox,
     QHBoxLayout, QLabel, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 from qgis.core import (
@@ -14,6 +14,7 @@ from qgis.gui import QgsCollapsibleGroupBox, QgsExtentWidget
 from .algorithms import style_layer
 from .download import download_grid
 from .pen_sample import PenSample
+from .plugin import usable
 
 
 MODELS = ("USGS 3DEP · 10 m", "Copernicus GLO-30 · 30 m", "Copernicus GLO-90 · 90 m")
@@ -33,11 +34,6 @@ PEN_PRESETS = {
 }
 
 
-def usable(layer):
-    return (isinstance(layer, QgsRasterLayer) and layer.isValid()
-            and layer.providerType() == "gdal" and layer.bandCount() == 1)
-
-
 class DrawingWindow(QDialog):
     def __init__(self, plugin):
         super().__init__(plugin.iface.mainWindow())
@@ -51,7 +47,7 @@ class DrawingWindow(QDialog):
         self.discard = False
         self.numbers = {}
         self.setWindowTitle("Hachure Relief")
-        self.resize(490, max(452, 27 * self.fontMetrics().height()) + 136 + 2*self.fontMetrics().height())
+        self.resize(520, max(452, 27 * self.fontMetrics().height()) + 136 + 4*self.fontMetrics().height())
 
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -79,8 +75,11 @@ class DrawingWindow(QDialog):
         source_label.setBuddy(self.source)
         terrain_form.addRow(source_label, source_row)
         self.area = QComboBox()
-        self.area.addItems(["Current map view", "Whole elevation layer", "Choose an area…"])
-        terrain_form.addRow("&Area", self.area)
+        self.area.addItem("Current map view", "view")
+        self.area.addItem("Choose an area…", "custom")
+        self.area_label = QLabel()
+        self.area_label.setBuddy(self.area)
+        terrain_form.addRow(self.area_label, self.area)
         self.custom = QgsExtentWidget(self, QgsExtentWidget.WidgetStyle.CondensedStyle)
         self.custom.setMapCanvas(self.canvas, True)
         self.custom.setOutputCrs(self.canvas.mapSettings().destinationCrs())
@@ -100,6 +99,10 @@ class DrawingWindow(QDialog):
         pen_layout.addLayout(preset_row)
         self.sample = PenSample(pen)
         pen_layout.addWidget(self.sample)
+        self.hillshade = QCheckBox("Show hillshade in preview")
+        self.hillshade.setChecked(self.sample.show_hillshade)
+        self.hillshade.toggled.connect(self.sample.set_hillshade)
+        pen_layout.addWidget(self.hillshade)
         shape_row = QFormLayout()
         self.shape = QComboBox()
         self.shape.addItems(self.registry.algorithmById(DRAW).parameterDefinition("SHAPE").options())
@@ -240,7 +243,7 @@ class DrawingWindow(QDialog):
             return
         layer = opened[-1]
         self.source.setCurrentIndex(self.source.findData(layer.id()))
-        if self.area.currentIndex() == 2:
+        if self.area.currentData() == "custom":
             return
         if had_map_view:
             try:
@@ -250,7 +253,7 @@ class DrawingWindow(QDialog):
             except QgsCsException:
                 pass
         self.iface.zoomToActiveLayer()
-        self.area.setCurrentIndex(1)
+        self.area.setCurrentIndex(self.area.findData("layer"))
 
     def layer_view_intersects(self, layer, extent=None):
         if extent is None:
@@ -259,15 +262,15 @@ class DrawingWindow(QDialog):
         return transform.transformBoundingBox(extent).intersects(layer.extent())
 
     def extent(self):
-        mode = self.area.currentIndex()
-        if mode == 1:
+        mode = self.area.currentData()
+        if mode == "layer":
             return None
-        if mode == 2:
+        if mode == "custom":
             if not self.custom.isValid():
                 raise ValueError("Choose an area using the extent picker.")
             return QgsReferencedRectangle(self.custom.outputExtent(), self.custom.outputCrs())
         if self.canvas.extent().isEmpty() or not self.canvas.layers():
-            raise ValueError("Open an elevation file or set Area to “Choose an area…” to set the map bounds.")
+            raise ValueError("Open an elevation file or select “Choose an area…” to set the map bounds.")
         return QgsReferencedRectangle(self.canvas.extent(), self.canvas.mapSettings().destinationCrs())
 
     def refresh(self, *_):
@@ -275,11 +278,16 @@ class DrawingWindow(QDialog):
             return
         source = self.source.currentData()
         online = isinstance(source, int)
-        self.area.model().item(1).setEnabled(not online)
-        if online and self.area.currentIndex() == 1:
-            self.area.setCurrentIndex(0)
-            return
-        self.custom.setVisible(self.area.currentIndex() == 2)
+        self.area_label.setText("&Download area" if online else "&Draw area")
+        entire = self.area.findData("layer")
+        with QSignalBlocker(self.area):
+            if online and entire >= 0:
+                if self.area.currentData() == "layer":
+                    self.area.setCurrentIndex(self.area.findData("view"))
+                self.area.removeItem(entire)
+            elif not online and entire < 0:
+                self.area.insertItem(1, "Entire loaded DEM", "layer")
+        self.custom.setVisible(self.area.currentData() == "custom")
         self.draw.setText("Download and draw" if online else "Draw hachures")
         try:
             extent = self.extent()
@@ -293,8 +301,11 @@ class DrawingWindow(QDialog):
                 if not usable(layer):
                     raise ValueError("Choose an elevation layer or an online model.")
                 if extent is not None and not self.layer_view_intersects(layer, extent):
-                    raise ValueError("This area misses the DEM. Zoom to the layer or choose Whole elevation layer.")
+                    raise ValueError("This area misses the DEM. Zoom to the layer or choose Entire loaded DEM.")
                 hint = ""
+                if extent is None:
+                    hint = "Use the full extent of {} ({:,} × {:,} source cells).".format(
+                        layer.name(), layer.width(), layer.height())
             self.draw.setEnabled(True)
             self.status.setText(hint)
         except (ValueError, QgsCsException, QgsProcessingException, ImportError) as exc:

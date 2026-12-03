@@ -1,6 +1,7 @@
 """Exercise the drawing window with QGIS's real canvas, Processing tasks and layers."""
 import time
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -45,20 +46,40 @@ def verify(plugin, screenshot=None):
         assert window.isVisible() and window.more.isCollapsed()
         assert not window.draw.isEnabled() and "area" in window.status.text()
         assert window.source.count() == 3
+        assert window.area_label.text() == "&Download area"
+        assert [window.area.itemData(i) for i in range(window.area.count())] == ["view", "custom"]
+        scroll = window.findChild(QScrollArea)
+        assert scroll.horizontalScrollBar().maximum() == 0
 
         path = str(Path(tmp) / "Elevation.tif")
         bounds = (315000., 3829000., 315500., 3829500.)
         terrain(path, bounds, 50, 50, 32611)
+        legacy_path = Path(tmp) / "hachure_relief" / "example" / "little_caliente.tif"
+        legacy_path.parent.mkdir(parents=True)
+        copyfile(path, legacy_path)
+        old_layers = [QgsRasterLayer(path, "Little Caliente · USGS elevation", "gdal"),
+                      QgsRasterLayer(path, "Little Caliente", "gdal"),
+                      QgsRasterLayer(str(legacy_path), "Renamed example", "gdal")]
+        project.addMapLayers(old_layers)
+        plugin.iface.activeLayer.return_value = old_layers[0]
+        window.close()
+        plugin.draw_action.trigger()
+        assert all(project.mapLayer(layer.id()) and window.source.findData(layer.id()) == -1 for layer in old_layers)
+        assert window.source.count() == 3 and window.source.currentData() == 0
+        with patch("qgis.PyQt.QtWidgets.QFileDialog.getOpenFileNames", return_value=([str(legacy_path)], "")):
+            assert plugin.open_local() == []
+        plugin.iface.activeLayer.return_value = None
         with patch("qgis.PyQt.QtWidgets.QFileDialog.getOpenFileNames", return_value=([path], "")):
             window.browse()
         dem = project.mapLayer(window.source.currentData())
-        assert isinstance(dem, QgsRasterLayer) and window.area.currentIndex() == 1
+        assert isinstance(dem, QgsRasterLayer) and window.area.currentData() == "layer"
+        assert window.area_label.text() == "&Draw area" and "50 × 50" in window.status.text()
         canvas.setLayers([dem])
         canvas.setExtent(dem.extent())
         window.area.setCurrentIndex(0)
         assert window.draw.isEnabled()
 
-        scroll = window.findChild(QScrollArea)
+        QTest.qWait(40)
         assert scroll.horizontalScrollBar().maximum() == 0
         assert window.more.geometry().bottom() <= scroll.viewport().height()
         def preview():
@@ -71,6 +92,20 @@ def verify(plugin, screenshot=None):
         original = preview()
         if screenshot:
             window.grab().save(str(screenshot))
+        assert window.hillshade.isChecked()
+        drawing, settings = window.sample.drawing, window.sample.settings.copy()
+        window.hillshade.click()
+        ink_only = preview()
+        assert ink_only != original and window.sample.drawing is drawing
+        assert window.sample.settings == settings and window.sample.job is None and not window.sample.timer.isActive()
+        colors = {ink_only.pixelColor(x, y).name()
+                  for x in range(ink_only.width() // 2, ink_only.width() * 3 // 4)
+                  for y in range(ink_only.height() // 4, ink_only.height() * 3 // 4)}
+        assert "#f6f1e6" in colors and any(int(c[1:3], 16) < 150 for c in colors)
+        if screenshot:
+            window.grab().save(str(screenshot.with_name("ink-only.png")))
+        window.hillshade.click()
+        assert preview() == original
         assert window.preset.currentText() == "Little Caliente"
         base = window.pen_values()
         styles = [window.preset.itemText(i) for i in range(window.preset.count()-1)]
@@ -134,11 +169,18 @@ def verify(plugin, screenshot=None):
         finish(window)
         assert project.mapLayersByName("Hachures · Elevation")[0].featureCount() > 0, window.status.text()
 
-        window.area.setCurrentIndex(2)
+        window.area.setCurrentIndex(window.area.findData("custom"))
         window.custom.setOutputExtentFromUser(dem.extent(), dem.crs())
         assert window.draw.isEnabled() and window.extent().crs() == dem.crs()
-        window.area.setCurrentIndex(0)
+        for model in (2, 1, 0):
+            window.source.setCurrentIndex(window.source.findData(model))
+            assert window.area.currentData() == "custom" and window.extent() == dem.extent()
+            assert window.area.findData("layer") == -1
+            window.source.setCurrentIndex(window.source.findData(dem.id()))
+            assert window.area.currentData() == "custom" and window.extent() == dem.extent()
+        window.area.setCurrentIndex(window.area.findData("layer"))
         window.source.setCurrentIndex(window.source.findData(0))
+        assert window.area.currentData() == "view"
         canvas.setExtent(QgsRectangle(280000, 3800000, 380000, 3900000))
         assert not window.draw.isEnabled()
         canvas.setExtent(dem.extent())
@@ -158,9 +200,17 @@ def verify(plugin, screenshot=None):
             result = project.mapLayersByName("Hachures · USGS 3DEP · 10 m")
             assert result and result[0].featureCount() > 0, window.status.text()
             assert isinstance(project.mapLayer(window.source.currentData()), QgsRasterLayer)
+            window.area.setCurrentIndex(window.area.findData("layer"))
+            canvas.setExtent(QgsRectangle(400000, 3900000, 400100, 3900100))
+            assert window.extent() is None and window.draw.isEnabled()
             window.draw.click()
             finish(window)
-            assert fetch.call_count == 1 and len(project.mapLayersByName(result[0].name())) == 2
+            repeated = project.mapLayersByName(result[0].name())
+            assert fetch.call_count == 1 and len(repeated) == 2
+            assert all(layer.featureCount() == result[0].featureCount() for layer in repeated)
+            window.area.setCurrentIndex(window.area.findData("view"))
+            assert not window.draw.isEnabled()
+            canvas.setExtent(dem.extent())
         count = len(project.mapLayers())
         window.draw.click()
         window.stop.click()

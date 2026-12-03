@@ -10,6 +10,20 @@ from .algorithms import Draw, Guides
 from .download import DownloadDEM
 
 
+def retired_example(layer):
+    # Projects saved with version 0.1 may still contain the former sample.
+    name = layer.name().strip().casefold()
+    path = layer.source().split("|", 1)[0].replace("\\", "/").casefold()
+    return (name in ("little caliente", "little caliente · usgs elevation")
+            or path.split("/")[-3:] == ["hachure_relief", "example", "little_caliente.tif"])
+
+
+def usable(layer):
+    return (isinstance(layer, QgsRasterLayer) and layer.isValid()
+            and layer.providerType() == "gdal" and layer.bandCount() == 1
+            and not retired_example(layer))
+
+
 class Provider(QgsProcessingProvider):
     def id(self):
         return "hachurerelief"
@@ -63,7 +77,7 @@ class HachureRelief:
         self.iface.addToolBarIcon(self.draw_action)
 
     def open_drawing(self):
-        from .workbench import DrawingWindow, usable
+        from .workbench import DrawingWindow
         if self.window is None:
             self.window = DrawingWindow(self)
         elif not self.window.isVisible() and self.window.task is None:
@@ -86,6 +100,10 @@ class HachureRelief:
                 self.iface.messageBar().pushWarning(
                     "Hachure Relief", "{} is not a readable single-band DEM.".format(Path(path).name))
                 continue
+            if retired_example(layer):
+                self.iface.messageBar().pushInfo(
+                    "Hachure Relief", "The Little Caliente example has been retired. Choose another DEM.")
+                continue
             QgsProject.instance().addMapLayer(layer)
             opened.append(layer)
             self.iface.setActiveLayer(layer)
@@ -104,7 +122,7 @@ class HachureRelief:
     def terrain_dialog(self, algorithm):
         import processing
         layer = self.iface.activeLayer()
-        params = {"DEM": layer} if isinstance(layer, QgsRasterLayer) and layer.bandCount() == 1 else {}
+        params = {"DEM": layer} if usable(layer) else {}
         processing.execAlgorithmDialog("hachurerelief:" + algorithm, params)
 
     def unload(self):

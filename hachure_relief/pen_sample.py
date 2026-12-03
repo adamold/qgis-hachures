@@ -76,6 +76,7 @@ class PenSample(QWidget):
 
     def __init__(self, parent):
         super().__init__(parent)
+        self.show_hillshade = True
         self.settings = {}
         self.displayed = None
         self.drawing = None
@@ -98,6 +99,10 @@ class PenSample(QWidget):
         if self.job is not None:
             self.job.feedback.cancel()
             self.job = None
+
+    def set_hillshade(self, visible):
+        self.show_hillshade = visible
+        self.update()
 
     def set_settings(self, settings):
         if self.settings != settings:
@@ -149,7 +154,8 @@ class PenSample(QWidget):
         painter.translate(left, top)
         painter.scale(scale, scale)
         painter.setClipRect(frame)
-        painter.drawImage(QRectF(0, 0, width_m, height_m), shade)
+        if self.show_hillshade:
+            painter.drawImage(QRectF(0, 0, width_m, height_m), shade)
         painter.fillPath(ink, ink_color)
         painter.restore()
         painter.drawText(9, self.height()-2*line-14, "↑ N")

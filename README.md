@@ -4,9 +4,9 @@ Draw engraved hachures and extract ridge and valley lines from a digital elevati
 
 ## Install and draw
 
-1. Download [hachure_relief-0.4.0.zip](dist/hachure_relief-0.4.0.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+1. Download [hachure_relief-0.4.1.zip](dist/hachure_relief-0.4.1.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
-3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Area** can follow the current map view, cover a whole local layer, or use a rectangle you choose.
+3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Download area** uses your current map view or a rectangle you choose. For a loaded DEM, **Draw area** also offers **Entire loaded DEM**.
 4. Choose a **Preset** and watch it redraw Panum Crater. Adjust **Shape**, **Thickness**, **Length** or **Spacing** to fine-tune the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
 
 ![Drawing window with an elevation source, an area selector, a north-up hachure map of Panum Crater and the four main pen controls.](docs/drawing-window.png)
@@ -43,7 +43,7 @@ The preset also sets the tip width and gentle-slope extension. Your DEM, map ext
 
 ## Adjust the drawing
 
-Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. The preview shows Panum Crater near Mono Lake, California, looking straight down with grid north at the top. The same stroke tracer draws the preview and the map. The fixed inset works offline and has a 200 m scale bar. Its 1.36 × 1.04 km source grid includes a margin around the frame. The 68 × 52 elevation samples come from USGS 3DEP on a 20 m grid in UTM zone 11N (EPSG:32611), rounded to the nearest metre. At very dense settings the preview uses a minimum 4 m row interval and 10 m stroke spacing for legibility. The map uses the values you enter. [USGS elevation service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer).
+Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. The preview shows Panum Crater near Mono Lake, California, looking straight down with grid north at the top. Clear **Show hillshade in preview** to see the pen strokes on plain paper. The same stroke tracer draws the preview and the map. The fixed inset works offline and has a 200 m scale bar. Its 1.36 × 1.04 km source grid includes a margin around the frame. The 68 × 52 elevation samples come from USGS 3DEP on a 20 m grid in UTM zone 11N (EPSG:32611), rounded to the nearest metre. At very dense settings the preview uses a minimum 4 m row interval and 10 m stroke spacing for legibility. The map uses the values you enter. [USGS elevation service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer).
 
 | Control | What changes |
 | --- | --- |
@@ -60,6 +60,8 @@ Open **More settings** for tip width, illumination and terrain rules. Width, len
 The default 14 m contour interval and approximately 19 m shaded-side spacing are adapted from the Springs Map 1:25,000 web design. The output has real ground dimensions. For a different map scale, generate a layer with its own spacing, width and length, then set scale visibility in QGIS. The polygon attributes record centerline length, pen width, starting contour elevation, slope and exposure. Built-in QGIS layer opacity controls the strength of the ink over other map layers.
 
 ## Choosing an area
+
+For **Download USGS 3DEP**, zoom to your site and select **Current map view**, or use **Choose an area…** to draw a rectangle. The plugin downloads a 10 m GeoTIFF covering that area. The next time you use that raster, **Entire loaded DEM** covers the footprint of that GeoTIFF, even if you have zoomed in. **Current map view** draws only the part of the raster visible on the map. The old Little Caliente example is excluded from the elevation source list. **Little Caliente** in the Preset menu refers to the engraved pen style.
 
 The analysis uses the underlying elevation band, including when the DEM is styled as hillshade. A rendered hillshade stores brightness. When opening a local raster, check its elevation units and set the tools’ elevation conversion to 0.3048 for international feet.
 
