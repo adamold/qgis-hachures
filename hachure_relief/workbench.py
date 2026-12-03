@@ -39,7 +39,7 @@ class DrawingWindow(QDialog):
         self.discard = False
         self.numbers = {}
         self.setWindowTitle("Hachure Relief")
-        self.resize(490, max(452, 27 * self.fontMetrics().height()))
+        self.resize(490, max(452, 27 * self.fontMetrics().height()) + 108)
 
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -93,7 +93,6 @@ class DrawingWindow(QDialog):
             dimensions.setColumnStretch(col, 1)
             dimensions.addWidget(label, 0, col)
             dimensions.addWidget(control, 1, col)
-            control.valueChanged.connect(self.update_sample)
         self.numbers["WIDTH"].setToolTip("Head width in ground metres. Slope and light affect the final width.")
         self.numbers["LENGTH"].setToolTip("Base length in ground metres. A bank, flat or bend can shorten a stroke.")
         self.numbers["SPACING"].setToolTip("Distance between strokes on shaded slopes. Use a smaller value for denser ink.")
@@ -111,7 +110,8 @@ class DrawingWindow(QDialog):
         ):
             advanced.addRow(label, self.number(key, suffix))
         self.numbers["Z_FACTOR"].setToolTip("Use 1 for metres or 0.3048 for international feet.")
-        self.numbers["TIP"].valueChanged.connect(self.update_sample)
+        for key in self.sample.controls:
+            self.numbers[key].valueChanged.connect(self.update_sample)
         body.addWidget(self.more)
         self.more.setCollapsed(True)
         body.addStretch()
@@ -164,10 +164,11 @@ class DrawingWindow(QDialog):
 
     def update_sample(self, *_):
         self.numbers["TIP"].setEnabled(self.shape.currentIndex() != 2)
-        self.sample.values = (self.numbers["WIDTH"].value(), self.numbers["LENGTH"].value(),
-                              self.numbers["SPACING"].value(), self.shape.currentIndex(),
-                              self.numbers["TIP"].value()/100)
-        self.sample.update()
+        settings = {key: self.numbers[key].value() for key in self.sample.controls}
+        settings["TIP"] /= 100
+        settings["GENTLE"] /= 100
+        settings["SHAPE"] = self.shape.currentIndex()
+        self.sample.set_settings(settings)
 
     def refresh_sources(self, *_):
         if self.retired:

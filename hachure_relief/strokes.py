@@ -6,6 +6,7 @@ from osgeo import gdal, ogr
 from scipy.ndimage import binary_erosion, distance_transform_edt
 
 from .grid import check_cancel
+from .pen import contour_spacing, stroke_limits
 from .valleys import route_valleys, reaches
 
 
@@ -112,12 +113,7 @@ def strokes(surface, valid, gt, settings, feedback):
         rr, cc, slope = start
         grade = math.degrees(math.atan(slope))
         exposure = max(-1., min(1., -rr*light_north + cc*light_east))
-        light = (1+exposure)/2
-        width = settings["WIDTH"] * (.50 + .50*min(1.5, grade/30)) * (1-.45*light)
-        gentle = max(0., min(1., (22-grade)/12))
-        extension = settings["GENTLE"] * gentle
-        length_limit = settings["LENGTH"] * (1 + extension)
-        drop_limit = interval * (.80 + .45*extension)
+        width, length_limit, drop_limit = stroke_limits(settings, grade, exposure)
         start_z = interpolate(surface, r, c)
         z, length = start_z, 0.
         path = [(gt[0]+(c+.5)*pixel, gt[3]-(r+.5)*pixel)]
@@ -156,7 +152,7 @@ def strokes(surface, valid, gt, settings, feedback):
             advance = spacing
             if start is not None:
                 path, length, width, grade, exposure = trace(r, c, start)
-                advance *= 1 + .52*(1+exposure)/2
+                advance = contour_spacing(spacing, exposure)
                 if length > max(.12*pixel, width):
                     yield path, length, width, grade, level, exposure
             station += advance

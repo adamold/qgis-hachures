@@ -63,10 +63,21 @@ def verify(plugin, screenshot=None):
         assert window.more.geometry().bottom() <= scroll.viewport().height()
         if screenshot:
             window.grab().save(str(screenshot))
-        before = window.sample.grab().toImage()
-        window.shape.setCurrentIndex(2)
+        # Check every style control separately, without running a terrain task.
+        original = window.sample.grab().toImage()
+        for key, value in (("WIDTH", 6), ("LENGTH", 85), ("SPACING", 32), ("TIP", 65),
+                           ("LIGHT", 135), ("INTERVAL", 21), ("GENTLE", 0), ("SLOPE", 40)):
+            field = window.numbers[key]
+            default = field.value()
+            field.setValue(value)
+            assert original != window.sample.grab().toImage(), key
+            field.setValue(default)
+            assert original == window.sample.grab().toImage(), key
+        for shape in (1, 2):
+            window.shape.setCurrentIndex(shape)
+            assert original != window.sample.grab().toImage()
+        assert window.task is None
         window.numbers["WIDTH"].setValue(5)
-        assert before != window.sample.grab().toImage()
         window.more.setCollapsed(False)
         assert not window.numbers["TIP"].isEnabled()
         window.shape.setCurrentIndex(1)

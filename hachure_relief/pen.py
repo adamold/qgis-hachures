@@ -4,6 +4,18 @@ import math
 import numpy as np
 
 
+def stroke_limits(settings, grade, exposure):
+    light = (1 + exposure) / 2
+    width = settings["WIDTH"] * (.50 + .50*min(1.5, grade/30)) * (1-.45*light)
+    gentle = max(0., min(1., (22-grade)/12))
+    extension = settings["GENTLE"] * gentle
+    return width, settings["LENGTH"] * (1 + extension), settings["INTERVAL"] * (.80 + .45*extension)
+
+
+def contour_spacing(spacing, exposure):
+    return spacing * (1 + .52*(1+exposure)/2)
+
+
 def nib_outline(path, width, shape, tip):
     """Ground-width pen polygon with the Caliente shoulder at 43% of the fall line."""
     p = np.asarray(path)
