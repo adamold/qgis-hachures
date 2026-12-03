@@ -7,7 +7,7 @@ are the requested WGS 84 positions, before snapping to the pixel grid.
 
 File               Location                            Latitude     Longitude
 little_caliente    Little Caliente, California         34.54050    -119.61960
-red_rock           Calico Hills, Red Rock Canyon, NV   36.15830    -115.43880
+red_rock           Red Cliffs, Red Rock Canyon SP, CA  35.36457    -117.97477
 hoover             Hoover Dam, Nevada–Arizona          36.01560    -114.73760
 gerlach            Granite Point, Gerlach, Nevada      40.66546    -119.38185
 mowgood            Mowgood Mountain, Thermal, CA       33.38384    -116.07761
@@ -27,7 +27,7 @@ https://registry.opendata.aws/copernicus-dem/
 https://doi.org/10.5270/ESA-c5d3d65
 
 Location references
-Red Rock Canyon: https://www.blm.gov/sites/blm.gov/files/documents/Nevada-Red-Rock-Map-Calico-Tanks.pdf
+Red Rock Canyon: https://organizations.outerspatial.com/communities/california-state-parks/trails/uid-red-rock-canyon-sp-red-cliffs-nature-trail
 Granite Point: https://www.geonames.org/5704393/
 Mowgood Mountain: map author’s pin, 33°23′01.83″N, 116°04′39.38″W.
 Val Perlana: https://mylakecomo.co/en/attractions/abbey-of-san-benedetto-in-val-perlana/

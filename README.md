@@ -4,7 +4,7 @@ Draw engraved hachures and extract ridge and valley lines from a digital elevati
 
 ## Install and draw
 
-1. Download [hachure_relief-0.5.1.zip](dist/hachure_relief-0.5.1.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+1. Download [hachure_relief-0.5.2.zip](dist/hachure_relief-0.5.2.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
 3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Download area** uses your current map view or a rectangle you choose. For a loaded DEM, **Draw area** also offers **Entire loaded DEM**.
 4. Choose a **Preset** and watch it redraw the preview terrain. Adjust **Shape**, **Thickness**, **Length** or **Spacing** to fine-tune the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
@@ -45,7 +45,7 @@ The preset also sets the tip width and gentle-slope extension. Your DEM, map ext
 
 Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. Each time you open the drawing window it chooses a random landscape. The location stays fixed while you compare presets or change the pen. **Another location** selects a different landscape with the same settings. The north-up preview fills the frame, with the place name and a ground-distance scale over the map. Clear **Show hillshade in preview** to see just the ink.
 
-The preview uses small, offline elevation grids. The U.S. samples cover Little Caliente, the Calico Hills in Red Rock Canyon, Hoover Dam, Granite Point near Gerlach, Mowgood Mountain near Thermal, South Peak in the Tres Hermanas Mountains and Bergoo on the Elk River. The European samples cover the Rock of Gibraltar and Val Perlana above Lenno. The preview uses the map’s stroke tracer, with a minimum 4 m row interval and 10 m spacing to keep closely spaced strokes legible. [Preview elevation sources](hachure_relief/preview_dems/SOURCES.txt).
+The preview uses small, offline elevation grids. The U.S. samples cover Little Caliente, the Red Cliffs in California’s Red Rock Canyon State Park, Hoover Dam, Granite Point near Gerlach, Mowgood Mountain near Thermal, South Peak in the Tres Hermanas Mountains and Bergoo on the Elk River. The European samples cover the Rock of Gibraltar and Val Perlana above Lenno. The preview uses the map’s stroke tracer, with a minimum 4 m row interval and 10 m spacing to keep closely spaced strokes legible. [Preview elevation sources](hachure_relief/preview_dems/SOURCES.txt).
 
 ![The nine preview landscapes at the same pen settings, labeled with their locations and ground scales.](docs/preview-locations.png)
 

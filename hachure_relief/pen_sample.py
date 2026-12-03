@@ -12,7 +12,7 @@ from qgis.core import QgsProcessingFeedback
 
 LOCATIONS = {
     "little_caliente": "Little Caliente, CA",
-    "red_rock": "Red Rock Canyon, NV",
+    "red_rock": "Red Rock Canyon State Park, CA",
     "hoover": "Hoover Dam, NV–AZ",
     "gerlach": "Granite Point · Gerlach, NV",
     "mowgood": "Mowgood Mountain · Thermal, CA",
