@@ -61,21 +61,28 @@ def verify(plugin, screenshot=None):
         scroll = window.findChild(QScrollArea)
         assert scroll.horizontalScrollBar().maximum() == 0
         assert window.more.geometry().bottom() <= scroll.viewport().height()
+        def preview():
+            deadline = time.monotonic() + 15
+            while window.sample.displayed != window.sample.settings and time.monotonic() < deadline:
+                QTest.qWait(20)
+            assert window.sample.displayed == window.sample.settings and not window.sample.error, window.sample.error
+            return window.sample.grab().toImage()
+
+        original = preview()
         if screenshot:
             window.grab().save(str(screenshot))
         # Check every style control separately, without running a terrain task.
-        original = window.sample.grab().toImage()
         for key, value in (("WIDTH", 6), ("LENGTH", 85), ("SPACING", 32), ("TIP", 65),
-                           ("LIGHT", 135), ("INTERVAL", 21), ("GENTLE", 0), ("SLOPE", 40)):
+                           ("LIGHT", 135), ("INTERVAL", 21), ("GENTLE", 0), ("SLOPE", 40), ("BANK", 0), ("AREA", .05)):
             field = window.numbers[key]
             default = field.value()
             field.setValue(value)
-            assert original != window.sample.grab().toImage(), key
+            assert original != preview(), key
             field.setValue(default)
-            assert original == window.sample.grab().toImage(), key
+            assert original == preview(), key
         for shape in (1, 2):
             window.shape.setCurrentIndex(shape)
-            assert original != window.sample.grab().toImage()
+            assert original != preview()
         assert window.task is None
         window.numbers["WIDTH"].setValue(5)
         window.more.setCollapsed(False)

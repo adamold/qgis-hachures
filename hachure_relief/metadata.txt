@@ -2,7 +2,7 @@
 name=Hachure Relief
 description=Draw engraved hachures and extract ridgelines and valleys from elevation models.
 about=Contour-seeded fall lines, tapered pen shapes, open valley banks and editable terrain guides, developed for the Springs Map project. Open local elevation rasters or download USGS 3DEP and Copernicus DEMs for a selected area.
-version=0.3.1
+version=0.3.2
 icon=icon.png
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99

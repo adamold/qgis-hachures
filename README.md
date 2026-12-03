@@ -4,12 +4,12 @@ Draw engraved hachures and extract ridge and valley lines from a digital elevati
 
 ## Install and draw
 
-1. Download [hachure_relief-0.3.1.zip](dist/hachure_relief-0.3.1.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+1. Download [hachure_relief-0.3.2.zip](dist/hachure_relief-0.3.2.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
 3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Area** can follow the current map view, cover a whole local layer, or use a rectangle you choose.
 4. Adjust **Shape**, **Thickness**, **Length** and **Spacing**. The mountain preview updates as you change the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
 
-![Drawing window with an elevation source, an area selector, a mountain cone drawn in hachures and the four main pen controls.](docs/drawing-window.png)
+![Drawing window with an elevation source, an area selector, a north-up hachure map of Panum Crater and the four main pen controls.](docs/drawing-window.png)
 
 The drawing appears as a temporary polygon layer. To keep it, right-click the layer and choose **Make Permanent…**. A downloaded DEM is added to the project and selected for the next drawing. To keep the elevation too, export it as a GeoTIFF, or use the separate **Download DEM for an area…** command and choose a filename before downloading.
 
@@ -29,7 +29,7 @@ All three algorithms are also available in **Processing Toolbox → Hachure Reli
 
 ## Adjust the drawing
 
-Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. The preview draws a fixed mountain cone with a steep summit and a gentle foot. Rotate the light to see the shaded flank take more ink, or adjust the row interval and slope cutoff to see where strokes fall. The oblique view exaggerates relief for legibility. Drainage controls apply to the DEM drawing.
+Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. The preview shows Panum Crater near Mono Lake, California, looking straight down with grid north at the top. The same stroke tracer draws the preview and the map. The fixed inset works offline and has a 200 m scale bar. Its 1.36 × 1.04 km source grid includes a margin around the frame. The 68 × 52 elevation samples come from USGS 3DEP on a 20 m grid in UTM zone 11N (EPSG:32611), rounded to the nearest metre. At very dense settings the preview uses a minimum 4 m row interval and 10 m stroke spacing for legibility. The map uses the values you enter. [USGS elevation service](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer).
 
 | Control | What changes |
 | --- | --- |

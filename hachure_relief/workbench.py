@@ -39,7 +39,7 @@ class DrawingWindow(QDialog):
         self.discard = False
         self.numbers = {}
         self.setWindowTitle("Hachure Relief")
-        self.resize(490, max(452, 27 * self.fontMetrics().height()) + 108)
+        self.resize(490, max(452, 27 * self.fontMetrics().height()) + 136)
 
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -364,6 +364,7 @@ class DrawingWindow(QDialog):
         self.refresh_sources()
 
     def retire(self):
+        self.sample.stop()
         self.retired = True
         self.hide()
         if self.task is None:
