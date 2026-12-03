@@ -1,8 +1,10 @@
 [general]
 name=Hachure Relief
 description=Draw engraved hachures and extract ridgelines and valleys from elevation models.
-about=Contour-seeded fall lines, tapered pen shapes, open valley banks and editable terrain guides, developed for the Springs Map project. Open local elevation rasters or download USGS 3DEP and Copernicus DEMs for a selected area.
-version=0.5.2
+about=Hachures are short strokes that follow the slope of the land. Hachure Relief places them in rows along elevation contours and traces each stroke downhill. Adjust their thickness, length, spacing and taper to suit your map scale. Use a local elevation model or download USGS 3DEP or Copernicus terrain for your map area. You can also generate editable ridge and valley lines.
+    Adam Old developed the method for a western springs atlas. His illustrated article shows how he placed the rows, kept tributaries open and changed the pen with map scale. Read “Shadow Hachures for a Western Springs Atlas” at https://adamold.net/shadow-hachures-for-a-western-springs-atlas/
+homepage=https://adamold.net/shadow-hachures-for-a-western-springs-atlas/
+version=0.5.3
 icon=icon.png
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99

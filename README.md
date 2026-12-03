@@ -2,9 +2,11 @@
 
 Draw engraved hachures and extract ridge and valley lines from a digital elevation model. Open an elevation file or download a model for the part of the map you want to draw.
 
+Adam Old developed the plugin’s drawing method for a western springs atlas. His illustrated account follows the experiments that shaped the pen, from placing rows along contours to keeping small tributaries open and choosing stroke lengths for different map scales. [Shadow Hachures for a Western Springs Atlas](https://adamold.net/shadow-hachures-for-a-western-springs-atlas/).
+
 ## Install and draw
 
-1. Download [hachure_relief-0.5.2.zip](dist/hachure_relief-0.5.2.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+1. Download [hachure_relief-0.5.3.zip](dist/hachure_relief-0.5.3.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
 3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Download area** uses your current map view or a rectangle you choose. For a loaded DEM, **Draw area** also offers **Entire loaded DEM**.
 4. Choose a **Preset** and watch it redraw the preview terrain. Adjust **Shape**, **Thickness**, **Length** or **Spacing** to fine-tune the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
