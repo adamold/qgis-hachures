@@ -1,6 +1,6 @@
 Hachure Relief preview terrain
 
-Each north-up grid contains 84 × 50 ground elevations in a local WGS 84 UTM
+Each north-up grid contains 104 × 62 ground elevations in a local WGS 84 UTM
 projection. Elevations are rounded to the nearest metre. GeoTIFF metadata
 records the grid origin, pixel size and coordinate system. The centres below
 are the requested WGS 84 positions, before snapping to the pixel grid.
