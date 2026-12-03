@@ -47,9 +47,7 @@ The preset also sets the tip width and gentle-slope extension. Your DEM, map ext
 
 Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. Each time you open the drawing window it chooses a random landscape. The location stays fixed while you compare presets or change the pen. **Another location** selects a different landscape with the same settings. The north-up preview fills the frame, with the place name and a ground-distance scale over the map. Clear **Show hillshade in preview** to see just the ink.
 
-The preview uses small, offline elevation grids. The U.S. samples cover Little Caliente, the Red Cliffs in California’s Red Rock Canyon State Park, Hoover Dam, Granite Point near Gerlach, Mowgood Mountain near Thermal, South Peak in the Tres Hermanas Mountains and Bergoo on the Elk River. The European samples cover the Rock of Gibraltar and Val Perlana above Lenno. The preview uses the map’s stroke tracer, with a minimum 4 m row interval and 10 m spacing to keep closely spaced strokes legible. [Preview elevation sources](hachure_relief/preview_dems/SOURCES.txt).
-
-![The nine preview landscapes at the same pen settings, labeled with their locations and ground scales.](docs/preview-locations.png)
+The preview uses small, offline elevation grids. The preview uses the map’s stroke tracer, with a minimum 4 m row interval and 10 m spacing to keep closely spaced strokes legible. [Preview elevation sources](hachure_relief/preview_dems/SOURCES.txt).
 
 | Control | What changes |
 | --- | --- |
