@@ -62,10 +62,8 @@ def copernicus_tiles(bounds, metres):
             yield "{0}/{1}/{1}.tif".format(bucket, name)
 
 
-def download_dem(source, region, region_crs, context, output, feedback):
-    import numpy as np
-    from osgeo import gdal
-    from .grid import MAX_CELLS, check_cancel, local_metric_crs
+def download_grid(source, region, region_crs, context):
+    from .grid import MAX_CELLS, local_metric_crs
 
     if not region_crs.isValid() or region.isEmpty() or not region.isFinite():
         raise QgsProcessingException("Choose a map extent with a valid coordinate system.")
@@ -83,11 +81,23 @@ def download_dem(source, region, region_crs, context, output, feedback):
     rect = transform(region_crs, crs).transformBoundingBox(region)
     pixel = (10, 30, 90)[source]
     cols, rows = math.ceil(rect.width()/pixel), math.ceil(rect.height()/pixel)
-    if min(cols, rows) < 5 or (source == 0 and max(cols, rows) > 8000) or cols * rows > MAX_CELLS:
-        raise QgsProcessingException(
-            "Choose a local area at least five cells across and up to four million cells total. USGS also allows up to 8,000 cells per side.")
+    if min(cols, rows) < 5:
+        raise QgsProcessingException("Choose a larger area. The drawing needs at least five elevation cells on each side.")
+    if cols * rows > MAX_CELLS:
+        raise QgsProcessingException("Zoom in or choose a smaller area. This {:,} × {:,} cell grid exceeds four million cells.".format(cols, rows))
+    if source == 0 and max(cols, rows) > 8000:
+        raise QgsProcessingException("Choose a shorter area. USGS allows up to 8,000 cells on each side.")
     left, top = rect.xMinimum(), rect.yMaximum()
     bounds = (left, top-rows*pixel, left+cols*pixel, top)
+    return crs, bounds, pixel, cols, rows
+
+
+def download_dem(source, region, region_crs, context, output, feedback):
+    import numpy as np
+    from osgeo import gdal
+    from .grid import check_cancel
+
+    crs, bounds, pixel, cols, rows = download_grid(source, region, region_crs, context)
     feedback.pushInfo("Preparing {} × {} elevation cells in {}.".format(cols, rows, crs.authid()))
     if output.suffix.lower() not in (".tif", ".tiff"):
         raise QgsProcessingException("Choose a GeoTIFF output ending in .tif or .tiff.")
@@ -103,7 +113,8 @@ def download_dem(source, region, region_crs, context, output, feedback):
             urls = [USGS + "/exportImage?" + query]
             attribution = "USGS National Map 3D Elevation Program (3DEP)"
         else:
-            footprint = transform(crs, geo).transformBoundingBox(QgsRectangle(*bounds))
+            to_geo = QgsCoordinateTransform(crs, QgsCoordinateReferenceSystem("EPSG:4326"), context.transformContext())
+            footprint = to_geo.transformBoundingBox(QgsRectangle(*bounds))
             if footprint.width() > 180:
                 raise QgsProcessingException("Choose a local extent on one side of the antimeridian.")
             urls = list(copernicus_tiles(footprint, pixel))

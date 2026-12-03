@@ -176,7 +176,8 @@ class Draw(TerrainTool):
 
     def processAlgorithm(self, parameters, context, feedback):
         z, valid, gt, crs = self.grid(parameters, context, feedback)
-        from .strokes import strokes, nib_outline
+        from .strokes import strokes
+        from .pen import nib_outline
         settings = {k: self.parameterAsDouble(parameters, k, context) for k in
                     ("WIDTH", "LENGTH", "SPACING", "INTERVAL", "TIP", "GENTLE", "BANK", "LIGHT", "SLOPE", "AREA")}
         shape = self.parameterAsEnum(parameters, "SHAPE", context)

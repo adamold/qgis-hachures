@@ -1,0 +1,119 @@
+"""Exercise the drawing window with QGIS's real canvas, Processing tasks and layers."""
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+import numpy as np
+from osgeo import gdal, osr
+from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QScrollArea
+from qgis.core import QgsCoordinateReferenceSystem, QgsProject, QgsRasterLayer, QgsRectangle
+from qgis.gui import QgsMapCanvas
+
+
+def terrain(path, bounds, width, height, epsg):
+    ds = gdal.GetDriverByName("GTiff").Create(str(path), width, height, 1, gdal.GDT_Float32)
+    crs = osr.SpatialReference()
+    crs.ImportFromEPSG(epsg)
+    ds.SetProjection(crs.ExportToWkt())
+    left, bottom, right, top = bounds
+    ds.SetGeoTransform((left, (right-left)/width, 0., top, 0., (bottom-top)/height))
+    y, x = np.indices((height, width))
+    ds.GetRasterBand(1).WriteArray(250 + .8*x + 2*y + 10*np.sin(x/3))
+    ds = None
+
+
+def verify(plugin, screenshot=None):
+    project = QgsProject.instance()
+    canvas = QgsMapCanvas(plugin.iface.mainWindow())
+    canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:32611"))
+    plugin.iface.mapCanvas.return_value = canvas
+    plugin.iface.activeLayer.return_value = None
+
+    def finish(window):
+        deadline = time.monotonic() + 35
+        while window.task is not None and time.monotonic() < deadline:
+            QTest.qWait(20)
+        assert window.task is None, window.status.text()
+
+    with TemporaryDirectory() as tmp:
+        plugin.draw_action.trigger()
+        window = plugin.window
+        QTest.qWait(40)
+        assert window.isVisible() and window.more.isCollapsed()
+        assert not window.draw.isEnabled() and "area" in window.status.text()
+        assert window.source.count() == 3
+
+        path = str(Path(tmp) / "Elevation.tif")
+        bounds = (315000., 3829000., 315500., 3829500.)
+        terrain(path, bounds, 50, 50, 32611)
+        with patch("qgis.PyQt.QtWidgets.QFileDialog.getOpenFileNames", return_value=([path], "")):
+            window.browse()
+        dem = project.mapLayer(window.source.currentData())
+        assert isinstance(dem, QgsRasterLayer) and window.area.currentIndex() == 1
+        canvas.setLayers([dem])
+        canvas.setExtent(dem.extent())
+        window.area.setCurrentIndex(0)
+        assert window.draw.isEnabled()
+
+        scroll = window.findChild(QScrollArea)
+        assert scroll.horizontalScrollBar().maximum() == 0
+        assert window.more.geometry().bottom() <= scroll.viewport().height()
+        if screenshot:
+            window.grab().save(str(screenshot))
+        before = window.sample.grab().toImage()
+        window.shape.setCurrentIndex(2)
+        window.numbers["WIDTH"].setValue(5)
+        assert before != window.sample.grab().toImage()
+        window.more.setCollapsed(False)
+        assert not window.numbers["TIP"].isEnabled()
+        window.shape.setCurrentIndex(1)
+        assert window.numbers["TIP"].isEnabled()
+        window.numbers["TIP"].setValue(50)
+        window.numbers["GENTLE"].setValue(25)
+        window.more.setCollapsed(True)
+        window.draw.click()
+        assert window.task is not None and not window.form.isEnabled()
+        assert window.params["TIP"] == .5 and window.params["GENTLE"] == .25
+        finish(window)
+        assert project.mapLayersByName("Hachures · Elevation")[0].featureCount() > 0, window.status.text()
+
+        window.area.setCurrentIndex(2)
+        window.custom.setOutputExtentFromUser(dem.extent(), dem.crs())
+        assert window.draw.isEnabled() and window.extent().crs() == dem.crs()
+        window.area.setCurrentIndex(0)
+        window.source.setCurrentIndex(window.source.findData(0))
+        canvas.setExtent(QgsRectangle(280000, 3800000, 380000, 3900000))
+        assert not window.draw.isEnabled()
+        canvas.setExtent(dem.extent())
+        assert window.draw.isEnabled() and "Download" in window.draw.text()
+
+        def serve(url, dest, feedback, allow_missing):
+            query = parse_qs(urlsplit(url).query)
+            box = tuple(map(float, query["bbox"][0].split(",")))
+            w, h = map(int, query["size"][0].split(","))
+            terrain(dest, box, w, h, int(query["imageSR"][0]))
+            return True
+
+        with patch("hachure_relief.download.fetch_geotiff", side_effect=serve) as fetch:
+            window.draw.click()
+            finish(window)
+            assert fetch.call_count == 1
+            result = project.mapLayersByName("Hachures · USGS 3DEP · 10 m")
+            assert result and result[0].featureCount() > 0, window.status.text()
+            assert isinstance(project.mapLayer(window.source.currentData()), QgsRasterLayer)
+            window.draw.click()
+            finish(window)
+            assert fetch.call_count == 1 and len(project.mapLayersByName(result[0].name())) == 2
+        count = len(project.mapLayers())
+        window.draw.click()
+        window.stop.click()
+        finish(window)
+        assert len(project.mapLayers()) == count and "canceled" in window.status.text()
+        window.close()
+        plugin.draw_action.trigger()
+        assert window is plugin.window and window.isVisible()
+        canvas.setLayers([])
+        project.removeAllMapLayers()

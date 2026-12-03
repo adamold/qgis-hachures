@@ -2,12 +2,20 @@
 
 Draw engraved hachures and extract ridge and valley lines from a digital elevation model. Open an elevation file or download a model for the part of the map you want to draw.
 
-## Install and load elevation
+## Install and draw
 
-1. Download the [QGIS installer ZIP](dist/hachure_relief-0.2.0.zip?raw=1). In **Plugins → Manage and Install Plugins → Install from ZIP**, select `hachure_relief-0.2.0.zip`.
-2. Under **Plugins → Hachure Relief**, choose **Open local DEM files…** to add one or more single-band rasters (including GeoTIFF and VRT). To get terrain online, choose **Download DEM for an area…**.
-3. For an online download, select a model below. The area defaults to your current map view when it contains layers. You can also draw a rectangle, enter coordinates, or use a layer's extent. Choose a GeoTIFF filename to keep the result after the QGIS session. Click **Run** to add the elevation layer to the map.
-4. Select an elevation layer in the Layers panel, then choose **Draw engraved hachures** or **Extract ridgelines and valleys**. Both tools preselect the active raster and let you switch DEMs.
+1. Download [hachure_relief-0.3.0.zip](dist/hachure_relief-0.3.0.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
+3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Area** can follow the current map view, cover a whole local layer, or use a rectangle you choose.
+4. Adjust **Shape**, **Thickness**, **Length** and **Spacing**. The pen sample updates immediately. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
+
+![Drawing window with an elevation source, an area selector, a pen sample and the four main pen controls.](docs/drawing-window.png)
+
+The drawing appears as a temporary polygon layer. To keep it, right-click the layer and choose **Make Permanent…**. A downloaded DEM is added to the project and selected for the next drawing. To keep the elevation too, export it as a GeoTIFF, or use the separate **Download DEM for an area…** command and choose a filename before downloading.
+
+To draw guides, select a DEM in the Layers panel and choose **Plugins → Hachure Relief → Extract ridgelines and valleys**. This adds separate red ridge and blue valley lines. You can draw hachures directly from the DEM without running this step.
+
+## Elevation sources
 
 | Online model | Coverage and use | Output cell size |
 | --- | --- | --- |
@@ -21,11 +29,13 @@ All three algorithms are also available in **Processing Toolbox → Hachure Reli
 
 ## Adjust the drawing
 
+Open **More settings** for tip width, illumination and terrain rules. Width, length and spacing are measured in ground metres. The pen sample illustrates those settings on one row. The relief of the actual DEM determines how the marks fall on the map.
+
 | Control | What changes |
 | --- | --- |
 | Reference stroke thickness | Head width in ground metres. Slope and exposure modulate the width of individual marks. |
 | Maximum base length | Ground distance along each curved stroke before any gentle-slope extension. A bank, flat, sharp turn or the next elevation band can shorten it. |
-| Pen shape and tip width | Choose the rounded engraved shoulder, a linear taper or a uniform nib. For the first two shapes, a tip fraction of 0 gives a point and 0.5 gives half the head width. |
+| Pen shape and tip width | Choose the rounded engraved shoulder, a linear taper or a uniform nib. For the first two shapes, a tip width of 0% gives a point and 50% gives half the head width. |
 | Spacing along contours | Decrease to place more strokes side by side. The illuminated side receives wider spacing. |
 | Vertical interval | Decrease to place contour rows closer together vertically. At 14 m, a base stroke can descend up to 11.2 m before the next row. |
 | Extra length on gentle slopes | The default extends the foot below 22° of slope. Zero turns the extension off. |

@@ -31,6 +31,8 @@ class HachureRelief:
         self.iface = iface
         self.provider = None
         self.actions = []
+        self.window = None
+        self.draw_action = None
 
     def initProcessing(self):
         if self.provider is None:
@@ -42,23 +44,42 @@ class HachureRelief:
             from qgis.PyQt.QtGui import QAction
         except ImportError:
             from qgis.PyQt.QtWidgets import QAction
+        from qgis.PyQt.QtGui import QIcon
+
         self.initProcessing()
         for title, callback in (
+            ("Draw hachures…", self.open_drawing),
             ("Open local DEM files…", self.open_local),
             ("Download DEM for an area…", self.download),
             ("Extract ridgelines and valleys", lambda: self.terrain_dialog("terrain_guides")),
-            ("Draw engraved hachures", lambda: self.terrain_dialog("draw_hachures")),
         ):
             action = QAction(title, self.iface.mainWindow())
             action.triggered.connect(callback)
             self.iface.addPluginToMenu("Hachure Relief", action)
             self.actions.append(action)
+        self.draw_action = self.actions[0]
+        self.draw_action.setIcon(QIcon(str(Path(__file__).with_name("icon.png"))))
+        self.draw_action.setToolTip("Draw terrain hachures")
+        self.iface.addToolBarIcon(self.draw_action)
 
-    def open_local(self):
+    def open_drawing(self):
+        from .workbench import DrawingWindow, usable
+        if self.window is None:
+            self.window = DrawingWindow(self)
+        elif not self.window.isVisible() and self.window.task is None:
+            active = self.iface.activeLayer()
+            if usable(active):
+                self.window.source.setCurrentIndex(self.window.source.findData(active.id()))
+        self.window.show()
+        self.window.raise_()
+        self.window.activateWindow()
+
+    def open_local(self, checked=False, *, zoom=True):
         from qgis.PyQt.QtWidgets import QFileDialog
         paths, _ = QFileDialog.getOpenFileNames(
             self.iface.mainWindow(), "Open elevation rasters", "",
             QgsProviderRegistry.instance().fileRasterFilters())
+        opened = []
         for path in paths:
             layer = QgsRasterLayer(path, Path(path).stem, "gdal")
             if not layer.isValid() or layer.bandCount() != 1:
@@ -66,9 +87,11 @@ class HachureRelief:
                     "Hachure Relief", "{} is not a readable single-band DEM.".format(Path(path).name))
                 continue
             QgsProject.instance().addMapLayer(layer)
+            opened.append(layer)
             self.iface.setActiveLayer(layer)
-            if len(paths) == 1:
+            if zoom and len(paths) == 1:
                 self.iface.zoomToActiveLayer()
+        return opened
 
     def download(self):
         import processing
@@ -85,6 +108,12 @@ class HachureRelief:
         processing.execAlgorithmDialog("hachurerelief:" + algorithm, params)
 
     def unload(self):
+        if self.window is not None:
+            self.window.retire()
+            self.window = None
+        if self.draw_action is not None:
+            self.iface.removeToolBarIcon(self.draw_action)
+            self.draw_action = None
         for action in self.actions:
             self.iface.removePluginMenu("Hachure Relief", action)
             action.deleteLater()

@@ -12,6 +12,6 @@ out = root / "dist" / ("hachure_relief-" + version + ".zip")
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out, "w", ZIP_DEFLATED) as archive:
     for item in sorted(package.rglob("*")):
-        if item.is_file() and item.suffix in {".py", ".txt", ".tif", ".md"}:
+        if item.is_file() and item.suffix in {".py", ".txt", ".png"}:
             archive.write(item, item.relative_to(root))
 print(out)
