@@ -68,6 +68,11 @@ def verify():
             assert ds.GetGeoTransform()[1] == (10, 30, 90)[i]
             assert ds.GetSpatialRef().GetAuthorityCode(None) == "32611"
             assert ds.GetRasterBand(1).GetUnitType() == "m" and ds.GetMetadataItem("ATTRIBUTION")
+            if i:
+                product = "WorldDEM-30" if i == 1 else "WorldDEM™-90"
+                assert product in ds.GetMetadataItem("ATTRIBUTION")
+                assert product in ds.GetMetadataItem("LICENSE_NOTICE")
+                assert ds.GetMetadataItem("LICENSE_URL").endswith(".pdf")
             assert (np.allclose(good, 540) if i == 0 else (good.min() == 300 and good.max() == 400))
             ds = None
 

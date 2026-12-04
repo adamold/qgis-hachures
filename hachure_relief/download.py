@@ -118,9 +118,10 @@ def download_dem(source, region, region_crs, context, output, feedback):
             if footprint.width() > 180:
                 raise QgsProcessingException("Choose a local extent on one side of the antimeridian.")
             urls = list(copernicus_tiles(footprint, pixel))
-            attribution = ("produced using Copernicus WorldDEM-{} © DLR e.V. 2010-2014 and "
+            product = "Copernicus WorldDEM-30" if pixel == 30 else "Copernicus WorldDEM™-90"
+            attribution = ("produced using {} © DLR e.V. 2010-2014 and "
                            "© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS "
-                           "by the European Union and ESA; all rights reserved").format(pixel)
+                           "by the European Union and ESA; all rights reserved").format(product)
 
         inputs = []
         for i, url in enumerate(urls):
@@ -155,6 +156,11 @@ def download_dem(source, region, region_crs, context, output, feedback):
         band.SetUnitType("m")
         ds.SetMetadataItem("ELEVATION_SOURCE", SOURCE_NAMES[source])
         ds.SetMetadataItem("ATTRIBUTION", attribution)
+        if source != 0:
+            ds.SetMetadataItem("LICENSE_NOTICE", "The organisations in charge of the Copernicus programme "
+                               "by law or by delegation do not incur any liability for any use of the {}.".format(product))
+            ds.SetMetadataItem("LICENSE_URL", "https://dataspace.copernicus.eu/sites/default/files/media/files/"
+                               "2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf")
         ds.SetMetadataItem("SOURCE_URL", USGS if source == 0 else "https://registry.opendata.aws/copernicus-dem/")
         ds.FlushCache()
         band = ds = None

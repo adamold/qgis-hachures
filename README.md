@@ -79,6 +79,10 @@ The drawing tool spaces starts along elevation contours and follows the downhill
 
 The ridge method builds on Finn Krogstad’s 1998 paper on uphill routing and saddle connections. [COFE proceedings, pp. 58–60](https://cofe.org/wp-content/uploads/2013/08/COFE_1998.pdf#page=60).
 
+Valley extraction uses the eight-neighbor drainage method described by J. F. O’Callaghan and D. M. Mark in 1984. [The extraction of drainage networks from digital elevation data](https://doi.org/10.1016/S0734-189X(84)80011-0).
+
+The USGS and Copernicus preview grids retain their respective data terms. [Terrain sources and redistribution notices](hachure_relief/preview_dems/SOURCES.txt).
+
 ## Build the installer
 
 Run `python3 package.py` from this folder. The installer appears in `dist/`. QGIS Processing algorithm IDs are `hachurerelief:download_dem`, `hachurerelief:terrain_guides` and `hachurerelief:draw_hachures`.
