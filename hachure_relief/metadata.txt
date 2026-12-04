@@ -4,6 +4,8 @@ description=Draw engraved hachures and extract ridgelines and valleys from eleva
 about=Hachures are short strokes that follow the slope of the land. Hachure Relief places them in rows along elevation contours and traces each stroke downhill. Adjust their thickness, length, spacing and taper to suit your map scale. Use a local elevation model or download USGS 3DEP or Copernicus terrain for your map area. You can also generate editable ridge and valley lines.
     Adam Old developed the method for a western springs atlas. His illustrated article shows how he placed the rows, kept tributaries open and changed the pen with map scale. Read “Shadow Hachures for a Western Springs Atlas” at https://adamold.net/shadow-hachures-for-a-western-springs-atlas/
     Requires GDAL, NumPy and SciPy in the QGIS Python environment. Online DEM downloads require internet access.
+    Plugin code © 2026 Adam Old, licensed under the GNU General Public License version 3 or later (GPL-3.0-or-later). The bundled elevation samples have separate data notices in preview_dems/SOURCES.txt.
+license=GPL-3.0-or-later
 homepage=https://github.com/adamold/qgis-hachures#readme
 tracker=https://github.com/adamold/qgis-hachures/issues
 repository=https://github.com/adamold/qgis-hachures

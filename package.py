@@ -11,6 +11,7 @@ version = meta["general"]["version"]
 out = root / "dist" / ("hachure_relief-" + version + ".zip")
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out, "w", ZIP_DEFLATED) as archive:
+    archive.write(root / "LICENSE", package.name + "/LICENSE")
     for item in sorted(package.rglob("*")):
         if item.is_file() and item.suffix in {".py", ".txt", ".png", ".tif"}:
             archive.write(item, item.relative_to(root))

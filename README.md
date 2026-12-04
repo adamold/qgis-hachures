@@ -6,7 +6,7 @@ Adam Old developed the plugin’s drawing method for a western springs atlas. Hi
 
 ## Install and draw
 
-1. Download [hachure_relief-0.5.3.zip](dist/hachure_relief-0.5.3.zip?raw=1). In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the downloaded file. Use the same steps to upgrade.
+1. For version 0.5.4, [build the installer](#build-the-installer). A [prebuilt 0.5.3 installer](dist/hachure_relief-0.5.3.zip?raw=1) is also available. In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the plugin ZIP. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
 3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Download area** uses your current map view or a rectangle you choose. For a loaded DEM, **Draw area** also offers **Entire loaded DEM**.
 4. Choose a **Preset** and watch it redraw the preview terrain. Adjust **Shape**, **Thickness**, **Length** or **Spacing** to fine-tune the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
@@ -81,7 +81,11 @@ The ridge method builds on Finn Krogstad’s 1998 paper on uphill routing and sa
 
 Valley extraction uses the eight-neighbor drainage method described by J. F. O’Callaghan and D. M. Mark in 1984. [The extraction of drainage networks from digital elevation data](https://doi.org/10.1016/S0734-189X(84)80011-0).
 
-The USGS and Copernicus preview grids retain their respective data terms. [Terrain sources and redistribution notices](hachure_relief/preview_dems/SOURCES.txt).
+## License
+
+Copyright © 2026 Adam Old. You may use, modify and redistribute the Hachure Relief code under the GNU General Public License, version 3 or any later version (`GPL-3.0-or-later`). [Full license text](LICENSE).
+
+You may publish and sell maps you draw with Hachure Relief. The elevation data and other material you use in a map remain subject to their own terms. [USGS and Copernicus preview data notices](hachure_relief/preview_dems/SOURCES.txt).
 
 ## Build the installer
 
