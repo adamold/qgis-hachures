@@ -1,6 +1,6 @@
 """North-up pen preview on locally packaged elevation samples."""
 import math
-import random
+import secrets
 from functools import lru_cache
 from pathlib import Path
 
@@ -107,7 +107,7 @@ class PenSample(QWidget):
 
     def next_location(self):
         self.stop()
-        self.location = random.choice([key for key in LOCATIONS if key != self.location])
+        self.location = secrets.choice([key for key in LOCATIONS if key != self.location])
         label = LOCATIONS[self.location]
         self.setAccessibleName("North-up hachure preview of " + label)
         self.setToolTip(label + " · Grid north up. The scale bar shows ground distance.")

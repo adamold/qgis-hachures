@@ -94,7 +94,7 @@ def verify(plugin, screenshot=None):
 
         # Exercise every embedded raster and the same button used to pick a new site.
         for location in LOCATIONS:
-            with patch("hachure_relief.pen_sample.random.choice", return_value=location):
+            with patch("hachure_relief.pen_sample.secrets.choice", return_value=location):
                 window.shuffle.click()
             preview()
             surface, valid, grid = preview_terrain(location)
@@ -102,7 +102,7 @@ def verify(plugin, screenshot=None):
             assert grid[1] in (20, 30) and window.sample.drawing[1].elementCount() > 0
             assert window.source.currentData() == dem.id() and window.task is None
             assert LOCATIONS[location] in window.sample.accessibleName()
-        with patch("hachure_relief.pen_sample.random.choice", return_value="little_caliente"):
+        with patch("hachure_relief.pen_sample.secrets.choice", return_value="little_caliente"):
             window.shuffle.click()
         original = preview()
         if screenshot:

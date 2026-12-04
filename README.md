@@ -6,7 +6,7 @@ Adam Old developed the plugin’s drawing method for a western springs atlas. Hi
 
 ## Install and draw
 
-1. For version 0.5.4, [build the installer](#build-the-installer). A [prebuilt 0.5.3 installer](dist/hachure_relief-0.5.3.zip?raw=1) is also available. In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the plugin ZIP. Use the same steps to upgrade.
+1. For version 0.5.5, [build the installer](#build-the-installer). A [prebuilt 0.5.3 installer](dist/hachure_relief-0.5.3.zip?raw=1) is also available. In QGIS, go to **Plugins → Manage and Install Plugins → Install from ZIP** and select the plugin ZIP. Use the same steps to upgrade.
 2. Click the hachure button on the Plugins toolbar, or choose **Plugins → Hachure Relief → Draw hachures…**.
 3. Pick a project elevation layer, **Open file…**, or a downloadable model. **Download area** uses your current map view or a rectangle you choose. For a loaded DEM, **Draw area** also offers **Entire loaded DEM**.
 4. Choose a **Preset** and watch it redraw the preview terrain. Adjust **Shape**, **Thickness**, **Length** or **Spacing** to fine-tune the pen. Click **Draw hachures**, or **Download and draw** for an online model. The window can stay open while you pan the map or compare settings.
